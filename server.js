@@ -1,25 +1,36 @@
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const { pathToFileURL } = require('url');
 const { spawn } = require('child_process');
 
+const IS_VERCEL = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const PORT = parseInt(process.env.PORT || '3030', 10);
 const ROOT_DIR = __dirname;
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
-const TRACKS_DIR = path.join(ROOT_DIR, 'tracks');
-const DATA_DIR = path.join(ROOT_DIR, 'data');
+const RUNTIME_DIR = IS_VERCEL ? path.join(os.tmpdir(), 'at-night-deck') : ROOT_DIR;
+const TRACKS_DIR = path.join(RUNTIME_DIR, 'tracks');
+const DATA_DIR = path.join(RUNTIME_DIR, 'data');
 const YT_CACHE_DIR = path.join(DATA_DIR, 'yt-cache');
 const COVERS_DIR = path.join(DATA_DIR, 'covers');
 const STEMS_DIR = path.join(DATA_DIR, 'stems');
 const VENDOR_DIR = path.join(ROOT_DIR, '.vendor');
 const CRATE_FILE = path.join(DATA_DIR, 'crate.json');
 
-for (const dir of [PUBLIC_DIR, TRACKS_DIR, DATA_DIR, YT_CACHE_DIR, COVERS_DIR, STEMS_DIR]) {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+function ensureRuntimeDirs() {
+  for (const dir of [TRACKS_DIR, DATA_DIR, YT_CACHE_DIR, COVERS_DIR, STEMS_DIR]) {
+    try {
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+    } catch (err) {
+      console.warn('[init mkdir skipped]', dir, err.message);
+    }
   }
 }
+ensureRuntimeDirs();
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -58,7 +69,7 @@ let audioAnalysisModulePromise = null;
 function loadAudioAnalysisModule() {
   if (!audioAnalysisModulePromise) {
     const modPath = path.join(PUBLIC_DIR, 'js', 'shared', 'audioAnalysis.mjs');
-    audioAnalysisModulePromise = import(`file://${modPath}`);
+    audioAnalysisModulePromise = import(pathToFileURL(modPath).href);
   }
   return audioAnalysisModulePromise;
 }
@@ -473,6 +484,177 @@ function runYtDlpJson(args, timeoutMs = 20000) {
   });
 }
 
+function parseYtDurationSec(text) {
+  if (typeof text === 'number' && Number.isFinite(text)) return Math.round(text);
+  if (typeof text !== 'string') return null;
+  const parts = text.trim().split(':').map((p) => parseInt(p, 10));
+  if (!parts.length || parts.some((n) => !Number.isFinite(n))) return null;
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  return null;
+}
+
+function readYtText(field) {
+  if (!field) return '';
+  if (typeof field === 'string') return field;
+  if (typeof field.simpleText === 'string') return field.simpleText;
+  if (Array.isArray(field.runs)) {
+    return field.runs.map((r) => (r && typeof r.text === 'string' ? r.text : '')).join('');
+  }
+  return '';
+}
+
+function extractYtInitialData(html) {
+  if (typeof html !== 'string' || !html) return null;
+  const markers = ['var ytInitialData = ', 'window["ytInitialData"] = ', 'ytInitialData = '];
+  let startIdx = -1;
+  for (const m of markers) {
+    const pos = html.indexOf(m);
+    if (pos !== -1) {
+      startIdx = html.indexOf('{', pos + m.length);
+      if (startIdx !== -1) break;
+    }
+  }
+  if (startIdx === -1) return null;
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = startIdx; i < html.length; i++) {
+    const ch = html[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        try {
+          return JSON.parse(html.slice(startIdx, i + 1));
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function collectByKey(node, targetKey, out = [], limit = 50) {
+  if (!node || typeof node !== 'object' || out.length >= limit) return out;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      collectByKey(item, targetKey, out, limit);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+  if (Object.prototype.hasOwnProperty.call(node, targetKey) && node[targetKey]) {
+    out.push(node[targetKey]);
+    if (out.length >= limit) return out;
+  }
+  for (const key of Object.keys(node)) {
+    if (key === targetKey) continue;
+    collectByKey(node[key], targetKey, out, limit);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function parseYouTubeSearchData(data) {
+  const renderers = collectByKey(data, 'videoRenderer', [], 24);
+  const seen = new Set();
+  const items = [];
+  for (const r of renderers) {
+    const id = r && typeof r.videoId === 'string' ? r.videoId : '';
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    const title = readYtText(r.title).trim() || id;
+    const artist = (readYtText(r.ownerText) || readYtText(r.longBylineText) || 'YouTube').trim();
+    const duration = parseYtDurationSec(readYtText(r.lengthText));
+    items.push({
+      videoId: id,
+      url: `https://www.youtube.com/watch?v=${id}`,
+      title: title.slice(0, 180),
+      artist: artist.slice(0, 80),
+      duration,
+      thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+    });
+    if (items.length >= 8) break;
+  }
+  return items;
+}
+
+function parseYouTubePlaylistData(data) {
+  const renderers = collectByKey(data, 'playlistVideoRenderer', [], 45);
+  const seen = new Set();
+  const items = [];
+  for (const r of renderers) {
+    const id = r && typeof r.videoId === 'string' ? r.videoId : '';
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    const title = readYtText(r.title).trim() || `YouTube (${id})`;
+    const artist = (readYtText(r.shortBylineText) || 'YouTube Playlist').trim();
+    items.push({
+      videoId: id,
+      title: title.slice(0, 180),
+      artist: artist.slice(0, 80),
+      url: `https://www.youtube.com/watch?v=${id}`,
+      thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+    });
+    if (items.length >= 35) break;
+  }
+  return items;
+}
+
+async function fetchYouTubeHtml(url) {
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent':
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      'Accept-Language': 'ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7',
+      Cookie: 'CONSENT=YES+cb'
+    },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!res.ok) {
+    throw new Error(`YouTube HTTP ${res.status}`);
+  }
+  return res.text();
+}
+
+async function searchYouTubeWeb(query) {
+  const html = await fetchYouTubeHtml(
+    `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&hl=ko&gl=KR`
+  );
+  const data = extractYtInitialData(html);
+  if (!data) throw new Error('YouTube 검색 데이터를 파싱하지 못했습니다.');
+  return parseYouTubeSearchData(data);
+}
+
+async function fetchYouTubePlaylistWeb(playlistUrl) {
+  let listId = '';
+  try {
+    const parsed = new URL(playlistUrl);
+    listId = parsed.searchParams.get('list') || '';
+  } catch {}
+  if (!listId || !/^[a-zA-Z0-9_-]+$/.test(listId)) {
+    throw new Error('재생목록 ID(list=)를 찾을 수 없습니다.');
+  }
+  const html = await fetchYouTubeHtml(
+    `https://www.youtube.com/playlist?list=${encodeURIComponent(listId)}&hl=ko&gl=KR`
+  );
+  const data = extractYtInitialData(html);
+  if (!data) throw new Error('YouTube 재생목록 데이터를 파싱하지 못했습니다.');
+  return parseYouTubePlaylistData(data);
+}
+
 async function searchYouTubeTracks(query) {
   const q = String(query || '').trim().slice(0, 120);
   if (!q) return [];
@@ -480,19 +662,29 @@ async function searchYouTubeTracks(query) {
   if (cached && Date.now() - cached.ts < 10 * 60 * 1000) {
     return cached.items;
   }
-  const data = await runYtDlpJson(['--flat-playlist', '--dump-single-json', `ytsearch8:${q}`], 20000);
-  const entries = Array.isArray(data && data.entries) ? data.entries : [];
-  const items = entries
-    .filter((e) => e && e.id && /^[a-zA-Z0-9_-]{11}$/.test(e.id))
-    .slice(0, 8)
-    .map((e) => ({
-      videoId: e.id,
-      url: `https://www.youtube.com/watch?v=${e.id}`,
-      title: String(e.title || e.id).slice(0, 180),
-      artist: String(e.uploader || e.channel || 'YouTube').slice(0, 80),
-      duration: Number.isFinite(e.duration) ? Math.round(e.duration) : null,
-      thumbnail: `https://i.ytimg.com/vi/${e.id}/hqdefault.jpg`
-    }));
+
+  let items = [];
+  if (IS_VERCEL) {
+    items = await searchYouTubeWeb(q);
+  } else {
+    try {
+      const data = await runYtDlpJson(['--flat-playlist', '--dump-single-json', `ytsearch8:${q}`], 20000);
+      const entries = Array.isArray(data && data.entries) ? data.entries : [];
+      items = entries
+        .filter((e) => e && e.id && /^[a-zA-Z0-9_-]{11}$/.test(e.id))
+        .slice(0, 8)
+        .map((e) => ({
+          videoId: e.id,
+          url: `https://www.youtube.com/watch?v=${e.id}`,
+          title: String(e.title || e.id).slice(0, 180),
+          artist: String(e.uploader || e.channel || 'YouTube').slice(0, 80),
+          duration: Number.isFinite(e.duration) ? Math.round(e.duration) : null,
+          thumbnail: `https://i.ytimg.com/vi/${e.id}/hqdefault.jpg`
+        }));
+    } catch {
+      items = await searchYouTubeWeb(q);
+    }
+  }
   ytSearchCache.set(q.toLowerCase(), { ts: Date.now(), items });
   return items;
 }
@@ -502,20 +694,27 @@ async function fetchYouTubePlaylist(playlistUrl) {
   if (!/^https?:\/\/(www\.|music\.)?(youtube\.com|youtu\.be)\//i.test(url)) {
     throw new Error('유효한 유튜브 재생목록 링크가 아닙니다.');
   }
-  const data = await runYtDlpJson(
-    ['--flat-playlist', '--playlist-end', '35', '--dump-single-json', url],
-    25000
-  );
-  const entries = Array.isArray(data && data.entries) ? data.entries : [];
-  return entries
-    .filter((e) => e && e.id && /^[a-zA-Z0-9_-]{11}$/.test(e.id))
-    .map((e) => ({
-      videoId: e.id,
-      title: String(e.title || `YouTube (${e.id})`).slice(0, 180),
-      artist: String(e.uploader || e.channel || 'YouTube Playlist').slice(0, 80),
-      url: `https://www.youtube.com/watch?v=${e.id}`,
-      thumbnail: `https://i.ytimg.com/vi/${e.id}/hqdefault.jpg`
-    }));
+  if (IS_VERCEL) {
+    return fetchYouTubePlaylistWeb(url);
+  }
+  try {
+    const data = await runYtDlpJson(
+      ['--flat-playlist', '--playlist-end', '35', '--dump-single-json', url],
+      25000
+    );
+    const entries = Array.isArray(data && data.entries) ? data.entries : [];
+    return entries
+      .filter((e) => e && e.id && /^[a-zA-Z0-9_-]{11}$/.test(e.id))
+      .map((e) => ({
+        videoId: e.id,
+        title: String(e.title || `YouTube (${e.id})`).slice(0, 180),
+        artist: String(e.uploader || e.channel || 'YouTube Playlist').slice(0, 80),
+        url: `https://www.youtube.com/watch?v=${e.id}`,
+        thumbnail: `https://i.ytimg.com/vi/${e.id}/hqdefault.jpg`
+      }));
+  } catch {
+    return fetchYouTubePlaylistWeb(url);
+  }
 }
 
 function getDirStats(dirPath) {
@@ -557,7 +756,7 @@ function getCacheStats() {
 function cleanDiskCache({ target = 'all' } = {}) {
   let freedBytes = 0;
   let removed = 0;
-  if (target === 'all' || target === 'yt') {
+  if ((target === 'all' || target === 'yt') && fs.existsSync(YT_CACHE_DIR)) {
     for (const f of fs.readdirSync(YT_CACHE_DIR)) {
       const full = path.join(YT_CACHE_DIR, f);
       try {
@@ -568,7 +767,7 @@ function cleanDiskCache({ target = 'all' } = {}) {
       } catch {}
     }
   }
-  if (target === 'all' || target === 'stems') {
+  if ((target === 'all' || target === 'stems') && fs.existsSync(STEMS_DIR)) {
     for (const d of fs.readdirSync(STEMS_DIR)) {
       const full = path.join(STEMS_DIR, d);
       try {
@@ -656,9 +855,14 @@ function loadCrate() {
 }
 
 function saveCrate(items) {
-  const tmpPath = `${CRATE_FILE}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(items, null, 2), 'utf8');
-  fs.renameSync(tmpPath, CRATE_FILE);
+  try {
+    ensureRuntimeDirs();
+    const tmpPath = `${CRATE_FILE}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(items, null, 2), 'utf8');
+    fs.renameSync(tmpPath, CRATE_FILE);
+  } catch (err) {
+    console.warn('[saveCrate skipped]', err.message);
+  }
 }
 
 function sendJson(res, status, data) {
@@ -671,6 +875,20 @@ function sendJson(res, status, data) {
 }
 
 function readJsonBody(req) {
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+      return Promise.resolve(req.body);
+    }
+    try {
+      const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body);
+      return Promise.resolve(raw ? JSON.parse(raw) : {});
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
+  if (req.readableEnded) {
+    return Promise.resolve({});
+  }
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
@@ -696,69 +914,91 @@ function readJsonBody(req) {
 }
 
 function serveFileWithRanges(req, res, filePath) {
-  fs.stat(filePath, (err, stat) => {
-    if (err || !stat.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Not found');
-      return;
-    }
-
-    const ext = path.extname(filePath).toLowerCase();
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-    const baseHeaders = {
-      'Content-Type': contentType,
-      'Accept-Ranges': 'bytes',
-      'Referrer-Policy': 'strict-origin-when-cross-origin'
-    };
-
-    if (ext === '.html' || ext === '.js' || ext === '.mjs' || ext === '.css') {
-      baseHeaders['Cache-Control'] = 'no-cache';
-    } else if (ext === '.woff2') {
-      baseHeaders['Cache-Control'] = 'public, max-age=31536000, immutable';
-    }
-
-    const range = req.headers.range;
-    if (range) {
-      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
-      if (!match) {
-        res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
-        res.end();
-        return;
-      }
-      const start = match[1] ? parseInt(match[1], 10) : 0;
-      const end = match[2] ? parseInt(match[2], 10) : stat.size - 1;
-      if (start >= stat.size || end >= stat.size || start > end) {
-        res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
-        res.end();
+  return new Promise((resolve) => {
+    fs.stat(filePath, (err, stat) => {
+      if (err || !stat.isFile()) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Not found', resolve);
         return;
       }
 
-      res.writeHead(206, {
-        ...baseHeaders,
-        'Content-Range': `bytes ${start}-${end}/${stat.size}`,
-        'Content-Length': end - start + 1
+      const ext = path.extname(filePath).toLowerCase();
+      const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+      const baseHeaders = {
+        'Content-Type': contentType,
+        'Accept-Ranges': 'bytes',
+        'Referrer-Policy': 'strict-origin-when-cross-origin'
+      };
+
+      if (ext === '.html' || ext === '.js' || ext === '.mjs' || ext === '.css') {
+        baseHeaders['Cache-Control'] = 'no-cache';
+      } else if (ext === '.woff2') {
+        baseHeaders['Cache-Control'] = 'public, max-age=31536000, immutable';
+      }
+
+      let stream;
+      const range = req.headers.range;
+      if (range) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (!match) {
+          res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+          res.end(resolve);
+          return;
+        }
+        const start = match[1] ? parseInt(match[1], 10) : 0;
+        const end = match[2] ? parseInt(match[2], 10) : stat.size - 1;
+        if (start >= stat.size || end >= stat.size || start > end) {
+          res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+          res.end(resolve);
+          return;
+        }
+
+        res.writeHead(206, {
+          ...baseHeaders,
+          'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+          'Content-Length': end - start + 1
+        });
+        stream = fs.createReadStream(filePath, { start, end });
+      } else {
+        res.writeHead(200, {
+          ...baseHeaders,
+          'Content-Length': stat.size
+        });
+        stream = fs.createReadStream(filePath);
+      }
+
+      stream.on('error', () => {
+        if (!res.headersSent) res.writeHead(500);
+        if (!res.writableEnded) res.end();
+        resolve();
       });
-      fs.createReadStream(filePath, { start, end }).pipe(res);
-    } else {
-      res.writeHead(200, {
-        ...baseHeaders,
-        'Content-Length': stat.size
-      });
-      fs.createReadStream(filePath).pipe(res);
-    }
+      res.on('finish', resolve);
+      res.on('close', resolve);
+      stream.pipe(res);
+    });
   });
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   try {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-    const pathname = decodeURIComponent(parsedUrl.pathname);
+    const rewriteRoute = parsedUrl.searchParams.get('__route');
+    const pathname = decodeURIComponent(
+      rewriteRoute && rewriteRoute.startsWith('/') ? rewriteRoute : parsedUrl.pathname
+    );
+
+    if (req.method === 'GET' && pathname === '/api/health') {
+      return sendJson(res, 200, { ok: true, serverless: IS_VERCEL });
+    }
 
     // API: Extract YouTube audio
     if (req.method === 'GET' && pathname === '/api/yt-audio') {
       const videoId = parsedUrl.searchParams.get('v') || '';
       if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
         return sendJson(res, 400, { error: 'Invalid videoId' });
+      }
+      if (IS_VERCEL) {
+        return sendJson(res, 200, { ready: false, fallback: 'iframe', reason: 'serverless_env' });
       }
       const result = await extractYouTubeAudio(videoId);
       if (result && result.ready && result.audioUrl) {
@@ -816,6 +1056,9 @@ const server = http.createServer(async (req, res) => {
 
     // API: Fast Server-Side Multi-Band Onset BPM, Camelot Key & LUFS Auto-Gain Analyzer
     if (req.method === 'GET' && pathname === '/api/analyze-bpm') {
+      if (IS_VERCEL) {
+        return sendJson(res, 200, { ready: false, bpm: null, beatOffset: 0, musicalKey: null, camelot: null, trimDb: 0 });
+      }
       const audioUrl = parsedUrl.searchParams.get('audioUrl') || '';
       const localPath = resolveLocalAudioPathFromUrl(audioUrl);
       if (!localPath) {
@@ -853,6 +1096,12 @@ const server = http.createServer(async (req, res) => {
 
     // API: AI Stem Separation (4-Stem Vocals/Drums/Bass/Other via demucs-mlx on Apple Silicon)
     if (req.method === 'POST' && pathname === '/api/stems') {
+      if (IS_VERCEL) {
+        return sendJson(res, 501, {
+          ready: false,
+          error: 'AI 4-Stem 분리는 로컬 Mac(Apple Silicon) 서버 실행 시 지원됩니다.'
+        });
+      }
       const body = await readJsonBody(req);
       const localPath = resolveLocalAudioPathFromUrl(body && body.audioUrl);
       if (!localPath) {
@@ -867,6 +1116,11 @@ const server = http.createServer(async (req, res) => {
 
     // API: Live DJ Mixset WebM/MP4 -> 320kbps MP3 Encoding via FFmpeg
     if (req.method === 'POST' && pathname === '/api/convert-mp3') {
+      if (IS_VERCEL) {
+        return sendJson(res, 501, {
+          error: '320kbps MP3 변환은 로컬 FFmpeg 환경에서 지원됩니다. WebM 형식으로 저장됩니다.'
+        });
+      }
       const ffmpegBin = resolveFfmpegBin();
       res.writeHead(200, {
         'Content-Type': 'audio/mpeg',
@@ -898,7 +1152,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname === '/api/crate') {
-      return sendJson(res, 200, { items: loadCrate() });
+      return sendJson(res, 200, { items: loadCrate(), serverless: IS_VERCEL });
     }
 
     if (req.method === 'POST' && pathname === '/api/crate') {
@@ -988,6 +1242,12 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && pathname === '/api/upload') {
+      if (IS_VERCEL) {
+        return sendJson(res, 501, {
+          serverless: true,
+          error: '웹 배포 환경에서는 브라우저 로컬 재생 모드를 사용합니다.'
+        });
+      }
       const rawName = req.headers['x-file-name']
         ? decodeURIComponent(String(req.headers['x-file-name']))
         : 'track.mp3';
@@ -1083,14 +1343,25 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 500, { error: err.message || 'Internal Server Error' });
     }
   }
-});
+}
 
-enforceLruCacheLimit();
+handleRequest._internal = {
+  extractYtInitialData,
+  parseYtDurationSec,
+  parseYouTubeSearchData,
+  parseYouTubePlaylistData
+};
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`\n==================================================`);
-  console.log(`  LP BAR DJ CONSOLE running at:`);
-  console.log(`  http://localhost:${PORT}`);
-  console.log(`  Local MP3 folder: ${TRACKS_DIR}`);
-  console.log(`==================================================\n`);
-});
+module.exports = handleRequest;
+
+if (!IS_VERCEL && require.main === module) {
+  enforceLruCacheLimit();
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`\n==================================================`);
+    console.log(`  LP BAR DJ CONSOLE running at:`);
+    console.log(`  http://localhost:${PORT}`);
+    console.log(`  Local MP3 folder: ${TRACKS_DIR}`);
+    console.log(`==================================================\n`);
+  });
+}

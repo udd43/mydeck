@@ -839,16 +839,18 @@ class AudioEngine {
         try {
           const rawBlob = new Blob(this.recordedChunks, { type: rec.mimeType || 'audio/webm' });
           this.recordedChunks = [];
-          const res = await fetch('/api/convert-mp3', {
-            method: 'POST',
-            body: rawBlob
-          });
-          if (res.ok) {
-            const mp3Blob = await res.blob();
-            resolve({ blob: mp3Blob, ext: 'mp3' });
-          } else {
-            resolve({ blob: rawBlob, ext: 'webm' });
-          }
+          try {
+            const res = await fetch('/api/convert-mp3', {
+              method: 'POST',
+              body: rawBlob
+            });
+            if (res.ok) {
+              const mp3Blob = await res.blob();
+              resolve({ blob: mp3Blob, ext: 'mp3' });
+              return;
+            }
+          } catch {}
+          resolve({ blob: rawBlob, ext: 'webm' });
         } catch (err) {
           reject(err);
         }

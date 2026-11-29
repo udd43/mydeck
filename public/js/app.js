@@ -31,26 +31,112 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
+const CRATE_STORAGE_KEY = 'at_night_deck_crate_v1';
 let crateItems = [];
+let isServerlessHost = false;
+
+function loadCrateFromLocalStorage() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CRATE_STORAGE_KEY) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((it) => it && !it.ephemeral && it.type === 'youtube');
+  } catch {
+    return [];
+  }
+}
+
+function saveCrateToLocalStorage(items) {
+  try {
+    const persistable = (items || []).filter((it) => it && !it.ephemeral && it.type === 'youtube');
+    localStorage.setItem(CRATE_STORAGE_KEY, JSON.stringify(persistable));
+  } catch {}
+}
+
+function mergeCrateItems(primary, secondary) {
+  const seen = new Set();
+  const merged = [];
+  for (const list of [primary || [], secondary || []]) {
+    for (const item of list) {
+      if (!item) continue;
+      const key = item.type === 'youtube' && item.videoId ? `yt:${item.videoId}` : `id:${item.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
 
 async function loadCrateFromServer() {
   try {
     const res = await fetch('/api/crate');
     const data = await res.json();
-    crateItems = Array.isArray(data.items) ? data.items : [];
+    isServerlessHost = Boolean(data && data.serverless);
+    const serverItems = Array.isArray(data && data.items) ? data.items : [];
+    if (isServerlessHost) {
+      const ephemeralMp3s = crateItems.filter((it) => it && it.ephemeral);
+      crateItems = mergeCrateItems(ephemeralMp3s, mergeCrateItems(loadCrateFromLocalStorage(), serverItems));
+      saveCrateToLocalStorage(crateItems);
+    } else {
+      crateItems = serverItems;
+      saveCrateToLocalStorage(crateItems);
+    }
     renderCrate();
     if (typeof renderDeckPlaylist === 'function') {
       renderDeckPlaylist('A');
       renderDeckPlaylist('B');
     }
   } catch {
+    isServerlessHost = true;
+    crateItems = mergeCrateItems(crateItems.filter((it) => it && it.ephemeral), loadCrateFromLocalStorage());
     renderCrate();
   }
+}
+
+function addLocalSessionMp3ToCrate(file, fallbackTitle) {
+  const title = (fallbackTitle || (file && file.name ? file.name.replace(/\.[^.]+$/, '') : 'Local MP3')).slice(0, 200);
+  const created = {
+    id: `local_mp3_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    type: 'mp3',
+    title,
+    artist: 'Local File (Session)',
+    url: URL.createObjectURL(file),
+    ephemeral: true,
+    addedAt: Date.now()
+  };
+  crateItems.unshift(created);
+  renderCrate();
+  return created;
+}
+
+function upsertLocalYouTubeToCrate(payload) {
+  if (payload.videoId) {
+    const existing = crateItems.find((i) => i.type === 'youtube' && i.videoId === payload.videoId);
+    if (existing) return existing;
+  }
+  const newItem = {
+    id: payload.id || `youtube_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    type: 'youtube',
+    title: String(payload.title || 'YouTube Track').slice(0, 200),
+    artist: String(payload.artist || 'YouTube Vinyl').slice(0, 120),
+    videoId: payload.videoId || null,
+    url: payload.url || (payload.videoId ? `https://www.youtube.com/watch?v=${payload.videoId}` : null),
+    thumbnail: payload.thumbnail || null,
+    bpm: payload.bpm || null,
+    addedAt: Date.now()
+  };
+  crateItems.unshift(newItem);
+  saveCrateToLocalStorage(crateItems);
+  renderCrate();
+  return newItem;
 }
 
 async function handleCrateAdd(payload) {
   try {
     if (payload.type === 'mp3-upload' && payload.file) {
+      if (isServerlessHost) {
+        return addLocalSessionMp3ToCrate(payload.file, payload.title);
+      }
       const res = await fetch('/api/upload', {
         method: 'POST',
         headers: { 'X-File-Name': encodeURIComponent(payload.file.name) },
@@ -59,13 +145,17 @@ async function handleCrateAdd(payload) {
       if (res.ok) {
         const data = await res.json();
         crateItems = data.items || crateItems;
+        saveCrateToLocalStorage(crateItems);
         renderCrate();
         return data.item || null;
       }
-      return null;
+      return addLocalSessionMp3ToCrate(payload.file, payload.title);
     }
 
     if (payload.type === 'youtube') {
+      if (isServerlessHost) {
+        return upsertLocalYouTubeToCrate(payload);
+      }
       const res = await fetch('/api/crate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -74,22 +164,39 @@ async function handleCrateAdd(payload) {
       if (res.ok) {
         const data = await res.json();
         crateItems = data.items || crateItems;
+        saveCrateToLocalStorage(crateItems);
         renderCrate();
         return data.item || null;
       }
+      return upsertLocalYouTubeToCrate(payload);
     }
   } catch (err) {
-    console.warn('Crate save failed:', err);
+    console.warn('Crate save failed, using local fallback:', err);
+    if (payload.type === 'mp3-upload' && payload.file) {
+      return addLocalSessionMp3ToCrate(payload.file, payload.title);
+    }
+    if (payload.type === 'youtube') {
+      return upsertLocalYouTubeToCrate(payload);
+    }
   }
   return null;
 }
 
 async function deleteCrateItem(id) {
+  const target = crateItems.find((i) => i.id === id);
+  if (target && target.ephemeral && target.url && target.url.startsWith('blob:')) {
+    try { URL.revokeObjectURL(target.url); } catch {}
+  }
+  crateItems = crateItems.filter((i) => i.id !== id);
+  saveCrateToLocalStorage(crateItems);
+  renderCrate();
+  if (isServerlessHost || (target && target.ephemeral)) return;
   try {
     const res = await fetch(`/api/crate/${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (res.ok) {
       const data = await res.json();
-      crateItems = data.items || [];
+      crateItems = data.items || crateItems;
+      saveCrateToLocalStorage(crateItems);
       renderCrate();
     }
   } catch {}
@@ -194,6 +301,8 @@ async function handleDeckCuesChanged(deck, payload) {
   if (!match) return;
   match.hotCues = payload.hotCues;
   match.mainCue = payload.mainCue;
+  saveCrateToLocalStorage(crateItems);
+  if (isServerlessHost || match.ephemeral) return;
   try {
     await fetch(`/api/crate/${encodeURIComponent(match.id)}`, {
       method: 'PATCH',
@@ -462,10 +571,11 @@ btnMixRec.addEventListener('click', async () => {
           setTimeout(() => URL.revokeObjectURL(tLink.href), 5000);
         }
 
+        const fmtLabel = result.ext === 'mp3' ? '320kbps MP3' : 'WebM 오디오';
         showToast(
           recordedTrackLog.length
-            ? '믹스셋(320kbps MP3) + 타임스탬프 트랙리스트(.txt) 저장 완료!'
-            : '믹스셋 녹음본(320kbps MP3) 다운로드가 완료되었습니다!'
+            ? `믹스셋(${fmtLabel}) + 타임스탬프 트랙리스트(.txt) 저장 완료!`
+            : `믹스셋 녹음본(${fmtLabel}) 다운로드가 완료되었습니다!`
         );
       }
     } catch (err) {
@@ -621,7 +731,9 @@ function renderCrate() {
         if (fromIdx < 0 || toIdx < 0) return;
         const [moved] = crateItems.splice(fromIdx, 1);
         crateItems.splice(toIdx, 0, moved);
+        saveCrateToLocalStorage(crateItems);
         renderCrate();
+        if (isServerlessHost) return;
         try {
           await fetch('/api/crate/reorder', {
             method: 'POST',

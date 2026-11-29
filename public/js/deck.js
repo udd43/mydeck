@@ -2029,7 +2029,7 @@ export class TurntableDeck {
 
     if (uploadToCrate && this.onCrateAdd) {
       const created = await this.onCrateAdd({ type: 'mp3-upload', file, title: cleanName });
-      if (myToken === this.loadToken && created && created.url) {
+      if (myToken === this.loadToken && created && created.url && !created.ephemeral) {
         this.serverAudioUrl = created.url;
         this.stemUrls.full = created.url;
         this._syncStemUI();
