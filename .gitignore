@@ -1,0 +1,18 @@
+# Dependencies & vendored local runtimes
+node_modules/
+.vendor/
+scripts/__pycache__/
+*.pyc
+
+# Local audio cache, AI stems, user MP3s, and personal crate history
+data/
+tracks/
+
+# OS & editor / agent local configuration
+.DS_Store
+*.log
+.agent/
+.agents/
+.cursor/
+.gemini/
+.impeccable/

@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>AUDIO-TECHNICA NIGHT — Dual Deck Vinyl Console</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="lamp-on">
+  <div class="booth-ambient-glow" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- ==================== 3-GROUP LOW-COGNITIVE-LOAD HEADER ==================== -->
+    <header class="booth-header">
+      <!-- Group 1: Brand + Live "Now Spinning" Vinyl Stand -->
+      <div class="header-left-group">
+        <div class="brand-plate">
+          <svg class="at-emblem" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="M12 5.2L6.6 17.6h10.8L12 5.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M9.6 15.2L12 9.8l2.4 5.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h1>AT · NIGHT DECK</h1>
+        </div>
+        <div class="now-spinning-stand" id="now-spinning-stand" title="현재 메인 출력 중인 바이닐">
+          <span class="stand-jacket" id="stand-jacket"></span>
+          <span class="stand-label" id="stand-title">유튜브 링크나 MP3 파일을 올려 디제잉을 시작하세요</span>
+        </div>
+      </div>
+
+      <!-- Group 2: Unified Audio Routing Trigger + Mixset MP3 Recorder -->
+      <div class="header-center-group">
+        <button
+          type="button"
+          class="booth-pill routing-trigger-btn"
+          id="btn-open-devices"
+          aria-expanded="false"
+          aria-controls="device-routing-bar"
+        >
+          <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 9V7a5 5 0 0 1 10 0v2" />
+            <rect x="2" y="8.5" width="2.8" height="4.5" rx="1.2" />
+            <rect x="11.2" y="8.5" width="2.8" height="4.5" rx="1.2" />
+          </svg>
+          <span>출력 설정:</span>
+          <strong id="header-routing-summary">A→LEFT · B→RIGHT</strong>
+        </button>
+
+        <button type="button" class="booth-pill rec-btn" id="btn-mix-rec" title="현재 디제잉 믹스셋을 320kbps MP3 파일로 실시간 녹음 및 다운로드">
+          <span class="rec-dot"></span>
+          <span id="rec-label">REC 믹스 녹음</span>
+        </button>
+      </div>
+
+      <!-- Group 3: 4 Core Booth Controls -->
+      <div class="booth-quick-tools">
+        <button type="button" class="booth-pill active" id="btn-toggle-lamp">
+          <span class="pill-dot"></span> 무드 조명
+        </button>
+        <button type="button" class="booth-pill" id="btn-open-cache" aria-expanded="false" aria-controls="cache-bar" title="유튜브·AI 스템 디스크 캐시 용량 확인 및 정리">
+          캐시 관리
+        </button>
+        <button type="button" class="booth-pill" id="btn-shortcuts" aria-expanded="false" aria-controls="shortcuts-bar">
+          <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1.5" y="3.5" width="13" height="9" rx="1.5" />
+            <path d="M4.5 6.5h1M7.5 6.5h1M10.5 6.5h1M5 9.5h6" />
+          </svg>
+          단축키
+        </button>
+        <button type="button" class="booth-pill accent" id="btn-toggle-crate" aria-expanded="false" aria-controls="crate-section">
+          <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" />
+            <circle cx="8" cy="8" r="2" />
+          </svg>
+          <span id="crate-btn-label">LP 보관함 (0)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Disk Cache & Storage Management Strip -->
+    <section class="shortcuts-strip" id="cache-bar" hidden aria-label="디스크 캐시 용량 및 정리">
+      <div class="shortcuts-inner cache-bar-inner">
+        <span class="sub-block-title">로컬 캐시 관리</span>
+        <span class="cache-stat-text" id="cache-stat-text">용량 계산 중...</span>
+        <button type="button" class="mini-pad" id="btn-clean-yt-cache">유튜브 캐시 비우기</button>
+        <button type="button" class="mini-pad" id="btn-clean-stem-cache">AI 스템 캐시 비우기</button>
+        <button type="button" class="sc-close" id="close-cache" aria-label="캐시 관리 닫기">
+          <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Collapsible Unified Audio Output Panel (Single Earphone L/R + Dual Speaker/Earphone) -->
+    <section class="device-routing-strip" id="device-routing-bar" hidden aria-label="이어폰 및 스피커 오디오 출력 설정">
+      <div class="device-routing-inner">
+        <div class="routing-sub-block">
+          <span class="sub-block-title">단일 이어폰 모드</span>
+          <div class="segmented-switch" id="ear-preset-group">
+            <button type="button" class="seg-btn active" data-preset="split">좌·우 분리 (A→L · B→R)</button>
+            <button type="button" class="seg-btn" data-preset="right-only">우측 전용 (A·B→R)</button>
+            <button type="button" class="seg-btn" data-preset="stereo">양쪽 스테레오</button>
+          </div>
+          <div class="per-deck-ear-inline">
+            <span>개별: A</span>
+            <button type="button" class="mini-pad ear-btn active" data-deck="A" data-pan="L">L</button>
+            <button type="button" class="mini-pad ear-btn" data-deck="A" data-pan="LR">L+R</button>
+            <button type="button" class="mini-pad ear-btn" data-deck="A" data-pan="R">R</button>
+            <span>· B</span>
+            <button type="button" class="mini-pad ear-btn" data-deck="B" data-pan="L">L</button>
+            <button type="button" class="mini-pad ear-btn" data-deck="B" data-pan="LR">L+R</button>
+            <button type="button" class="mini-pad ear-btn active" data-deck="B" data-pan="R">R</button>
+          </div>
+        </div>
+
+        <div class="routing-sub-block">
+          <span class="sub-block-title">스피커 + 이어폰 멀티 장치 (Chrome)</span>
+          <button type="button" class="slot-btn" id="btn-scan-devices">장치 새로고침</button>
+          <label class="dev-select-wrap">
+            <span>스피커</span>
+            <select id="select-speaker-dev" class="dev-select">
+              <option value="default">기본 스피커</option>
+            </select>
+          </label>
+          <label class="dev-select-wrap">
+            <span>이어폰</span>
+            <select id="select-earphone-dev" class="dev-select">
+              <option value="default">이어폰 선택...</option>
+            </select>
+          </label>
+          <div class="dev-mode-group" role="group" aria-label="스피커 이어폰 분배 방식">
+            <button type="button" class="seg-btn dev-mode-btn" data-devmode="A-spk-B-ear">A→스피커 · B→이어폰</button>
+            <button type="button" class="seg-btn dev-mode-btn" data-devmode="A-ear-B-spk">A→이어폰 · B→스피커</button>
+            <button type="button" class="seg-btn dev-mode-btn" data-devmode="precue">DJ 프리큐 (스피커 + MON)</button>
+            <button type="button" class="seg-btn dev-mode-btn active" data-devmode="off">단일 장치</button>
+          </div>
+        </div>
+
+        <button type="button" class="sc-close" id="close-devices" aria-label="출력 설정 닫기">
+          <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Collapsible Keyboard Shortcut Strip -->
+    <section class="shortcuts-strip" id="shortcuts-bar" hidden aria-label="맥북 키보드 단축키 안내">
+      <div class="shortcuts-inner">
+        <div class="sc-item"><kbd>Q</kbd><span>Deck A 재생/정지</span></div>
+        <div class="sc-item"><kbd>P</kbd><span>Deck B 재생/정지</span></div>
+        <div class="sc-item"><kbd>W</kbd><span>Deck A CUE</span></div>
+        <div class="sc-item"><kbd>O</kbd><span>Deck B CUE</span></div>
+        <div class="sc-item"><kbd>S</kbd> / <kbd>L</kbd><span>Deck A / B BPM SYNC</span></div>
+        <div class="sc-item"><kbd>←</kbd><kbd>→</kbd><span>크로스페이더</span></div>
+        <div class="sc-item"><kbd>Space</kbd><span>페이더 중앙</span></div>
+        <div class="sc-item"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> / <kbd>8</kbd><kbd>9</kbd><kbd>0</kbd><span>핫큐</span></div>
+        <button type="button" class="sc-close" id="close-shortcuts" aria-label="단축키 안내 닫기">
+          <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== CUSTOM FLUSH-MOUNTED SOLID WOOD DJ BOOTH ==================== -->
+    <main class="wood-booth-table">
+      <!-- Parallel Stacked Dual Beat-Sync RGB Waveform Bridge & Two-Track BPM/Key Match Hub -->
+      <div class="dual-sync-bridge" id="dual-sync-bridge" aria-label="Deck A 및 Deck B 실시간 박자 동기화 및 BPM 매칭 바">
+        <div class="sync-bridge-labels">
+          <span class="sync-row-tag deck-a-tag" id="bridge-tag-A">A · --.- BPM</span>
+          <span class="sync-row-tag deck-b-tag" id="bridge-tag-B">B · --.- BPM</span>
+        </div>
+        <div class="sync-canvas-wrap">
+          <canvas id="sync-bridge-canvas" width="900" height="42"></canvas>
+          <div class="sync-center-needle" aria-hidden="true"></div>
+          <div class="autodj-phase-hud" id="autodj-phase-hud" hidden>
+            <span id="autodj-phase-label">AUTO DJ 믹스 중</span>
+          </div>
+          <div class="autodj-progress-bar" id="autodj-progress-bar" hidden></div>
+        </div>
+        <div class="bpm-match-dock" role="group" aria-label="두 트랙 BPM 및 키 분석 동기화 컨트롤">
+          <span class="bpm-match-status" id="bpm-match-status">BPM 대기</span>
+          <button type="button" class="mini-pad bpm-analyze-btn" id="btn-bpm-analyze" title="Deck A·B 두 트랙의 BPM·조성(Key)·음량을 정밀 분석합니다">분석</button>
+          <button type="button" class="mini-pad bpm-unify-btn" id="btn-bpm-to-a" title="Deck B 속도를 조절해 Deck A와 같은 BPM으로 통일">A로 통일</button>
+          <button type="button" class="mini-pad bpm-unify-btn primary" id="btn-bpm-to-avg" title="Deck A·B 두 트랙을 중간 평균 BPM으로 동시에 통일">평균 통일</button>
+          <button type="button" class="mini-pad bpm-unify-btn" id="btn-bpm-to-b" title="Deck A 속도를 조절해 Deck B와 같은 BPM으로 통일">B로 통일</button>
+          <button type="button" class="mini-pad bpm-lock-btn" id="btn-bpm-lock" aria-pressed="false" title="BPM 연동 고정: 한쪽 속도를 조절하면 다른 트랙도 같은 BPM으로 함께 이동">BPM 고정</button>
+          <button type="button" class="mini-pad key-match-btn" id="btn-key-match" title="Camelot 조성(Key)을 기준으로 두 트랙의 화음을 자동 일치(Signalsmith 반음 시프트)">KEY 맞춤</button>
+          <button type="button" class="mini-pad bridge-zoom-btn" id="btn-bridge-zoom" aria-pressed="false" title="듀얼 파형 브릿지 확대/축소">확대</button>
+        </div>
+      </div>
+
+      <div class="wood-tabletop-surface">
+        <!-- ==================== LEFT BAY: DECK A ==================== -->
+        <div class="booth-deck-column">
+          <!-- Clean Monitor Bay: Loader + Title/BPM + RGB Waveform + Stems/Time -->
+          <div class="recessed-monitor-bay" id="vfd-A">
+            <div class="loader-strip">
+              <span class="bay-tag">DECK A</span>
+              <span class="deck-mode-tag" id="mode-tag-A">EMPTY</span>
+              <form class="yt-load-form" id="yt-form-A" autocomplete="off">
+                <input
+                  type="text"
+                  id="yt-input-A"
+                  class="yt-url-input"
+                  placeholder="가수·제목 검색 또는 유튜브·플리 링크..."
+                  aria-label="Deck A 유튜브 링크, 재생목록 또는 가수·제목 검색"
+                />
+                <button type="submit" class="slot-btn yt" id="yt-submit-A">검색</button>
+              </form>
+              <label class="slot-btn mp3" title="맥북에서 MP3·WAV·M4A·FLAC 오디오 파일 불러오기">
+                <input type="file" id="mp3-input-A" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden />
+                MP3
+              </label>
+              <button type="button" class="slot-btn deck-pl-btn" id="deck-pl-btn-A" aria-expanded="false" aria-controls="deck-pl-panel-A" title="Deck A 전용 플레이리스트 열기/닫기">
+                플리 <span class="deck-pl-cnt" id="deck-pl-cnt-A">0</span>
+              </button>
+              <div class="yt-search-dropdown" id="yt-search-results-A" hidden role="listbox" aria-label="Deck A 유튜브 검색 결과"></div>
+            </div>
+
+            <div class="vfd-meta-row">
+              <div class="vfd-title-wrap">
+                <span class="vfd-title" id="title-A">유튜브 링크·제목 검색 또는 MP3 파일을 아래 LP에 드래그하세요</span>
+              </div>
+              <div class="vfd-stats">
+                <button type="button" class="vfd-bpm-badge" id="bpm-readout-A" title="클릭: ½배 / 2배 BPM 옥타브 보정 · 우클릭: BPM·Key 재분석">--.- BPM</button>
+                <div class="vfd-key-ctrl" role="group" aria-label="Deck A 조성 및 반음 키 시프트">
+                  <button type="button" class="mini-pad key-step-btn" data-deck="A" data-semidelta="-1" title="반음 내리기 (-1st · Signalsmith WASM)">♭</button>
+                  <button type="button" class="vfd-key-badge" id="key-readout-A" title="감지된 조성(Camelot) · 클릭 시 0 반음 초기화">--</button>
+                  <button type="button" class="mini-pad key-step-btn" data-deck="A" data-semidelta="1" title="반음 올리기 (+1st · Signalsmith WASM)">♯</button>
+                </div>
+                <span class="vfd-ear-badge" id="ear-badge-A">EAR: L</span>
+                <span class="vfd-pitch" id="pitch-readout-A">1.00x</span>
+              </div>
+            </div>
+
+            <div class="vfd-groove-bar" id="seek-bar-A" title="클릭·드래그하여 곡 재생 위치 탐색 (빨강:베이스 / 초록:보컬 / 파랑:하이햇)">
+              <canvas class="waveform-canvas" id="wave-A" width="540" height="24"></canvas>
+              <div class="groove-shimmer" aria-hidden="true"></div>
+              <div class="loop-highlight" id="loop-region-A" hidden></div>
+              <div class="groove-progress" id="progress-A"></div>
+              <div class="groove-playhead" id="playhead-A"></div>
+              <div class="cue-markers" id="cue-markers-A"></div>
+            </div>
+
+            <div class="vfd-bottom-row">
+              <div class="vfd-status-wrap">
+                <span class="vfd-state-dot" id="state-dot-A"></span>
+                <span class="vfd-status" id="status-A">STANDBY</span>
+              </div>
+
+              <div class="speed-inline-ctrl" role="group" aria-label="Deck A 음악 속도 조절">
+                <span class="speed-inline-label">속도</span>
+                <button type="button" class="mini-pad speed-step-btn" data-deck="A" data-delta="-1" aria-label="Deck A 속도 느리게" title="재생 속도 느리게">−</button>
+                <button type="button" class="mini-pad speed-val-btn" id="speed-reset-A" title="클릭 시 원속도(1.00x)로 초기화">1.00x</button>
+                <button type="button" class="mini-pad speed-step-btn" data-deck="A" data-delta="1" aria-label="Deck A 속도 빠르게" title="재생 속도 빠르게">+</button>
+                <button type="button" class="mini-pad speed-range-btn" id="speed-range-A" title="속도 조절 범위 전환 (±50% · 2.0x · ±16%)">±50%</button>
+              </div>
+
+              <div class="utility-pad-bar">
+                <button type="button" class="mini-pad mon-cue-btn" id="mon-btn-A" title="DJ 프리큐 이어폰 모니터">MON</button>
+                <button type="button" class="mini-pad video-toggle-btn" id="video-btn-A" title="LP 전체에 유튜브 영상 표시">영상</button>
+              </div>
+
+              <div class="vfd-timers">
+                <span id="elapsed-A">00:00.0</span>
+                <span class="vfd-sep">/</span>
+                <span id="duration-A">00:00.0</span>
+                <span class="vfd-remain" id="remain-A">-00:00</span>
+              </div>
+            </div>
+
+            <!-- Real-Time DSP + Apple Silicon AI Vocal Reduction & Removal Bar -->
+            <div class="vocal-control-strip" role="group" aria-label="Deck A 보컬 감소 및 제거 조절">
+              <span class="vocal-strip-label">보컬 조절</span>
+              <div class="vocal-preset-group">
+                <button type="button" class="mini-pad vocal-preset-btn active" data-deck="A" data-vpreset="full" title="원곡 보컬 100% 그대로 재생">원곡</button>
+                <button type="button" class="mini-pad vocal-preset-btn" data-deck="A" data-vpreset="reduce" title="가수 목소리를 자연스럽게 줄여 반주와 블렌딩 (32%)">보컬 감소</button>
+                <button type="button" class="mini-pad vocal-preset-btn" data-deck="A" data-vpreset="remove" title="가수 목소리를 제거해 MR(반주) 위주로 재생">보컬 제거</button>
+                <button type="button" class="mini-pad vocal-preset-btn" data-deck="A" data-vpreset="solo" title="반주를 줄이고 가수 목소리(아카펠라)만 강조">보컬만</button>
+              </div>
+              <div class="vocal-slider-wrap" title="보컬 음량 비율 세밀 조절 (0% 제거 ~ 100% 원곡 · 더블클릭 초기화)">
+                <input
+                  type="range"
+                  class="mixer-h-range vocal-range"
+                  id="vocal-level-A"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="100"
+                  aria-label="Deck A 보컬 음량 슬라이더"
+                />
+                <span class="vocal-pct-readout" id="vocal-val-A">100%</span>
+              </div>
+              <button
+                type="button"
+                class="mini-pad ai-stem-btn"
+                id="stem-trigger-A"
+                disabled
+                title="Apple Silicon AI(Demucs)로 4-Stem(보컬·드럼·베이스·멜로디) 무손실 분리를 적용합니다"
+              >
+                AI 정밀 분리
+              </button>
+              <button
+                type="button"
+                class="mini-pad stem4-toggle-btn"
+                id="stem4-toggle-A"
+                hidden
+                title="4-Stem 개별 볼륨 믹서 열기/닫기"
+              >
+                4-STEM
+              </button>
+            </div>
+
+            <div class="stem4-panel" id="stem4-panel-A" hidden role="group" aria-label="Deck A 4-Stem 개별 믹서">
+              <div class="stem4-slot">
+                <button type="button" class="stem4-mute-lbl" data-deck="A" data-stem="vocals" title="클릭: 보컬 음소거/복원">보컬</button>
+                <input type="range" class="mixer-h-range stem4-range" data-deck="A" data-stem="vocals" min="0" max="100" value="100" aria-label="Deck A 보컬 스템 음량" />
+              </div>
+              <div class="stem4-slot">
+                <button type="button" class="stem4-mute-lbl" data-deck="A" data-stem="drums" title="클릭: 드럼 음소거/복원">드럼</button>
+                <input type="range" class="mixer-h-range stem4-range" data-deck="A" data-stem="drums" min="0" max="100" value="100" aria-label="Deck A 드럼 스템 음량" />
+              </div>
+              <div class="stem4-slot">
+                <button type="button" class="stem4-mute-lbl" data-deck="A" data-stem="bass" title="클릭: 베이스 음소거/복원">베이스</button>
+                <input type="range" class="mixer-h-range stem4-range" data-deck="A" data-stem="bass" min="0" max="100" value="100" aria-label="Deck A 베이스 스템 음량" />
+              </div>
+              <div class="stem4-slot">
+                <button type="button" class="stem4-mute-lbl" data-deck="A" data-stem="other" title="클릭: 멜로디 음소거/복원">멜로디</button>
+                <input type="range" class="mixer-h-range stem4-range" data-deck="A" data-stem="other" min="0" max="100" value="100" aria-label="Deck A 멜로디 스템 음량" />
+              </div>
+            </div>
+
+            <!-- Deck A Dedicated Playlist Drawer Overlay -->
+            <div class="deck-pl-panel" id="deck-pl-panel-A" hidden role="region" aria-label="Deck A 전용 플레이리스트">
+              <div class="deck-pl-header">
+                <strong class="deck-pl-title">DECK A 플레이리스트</strong>
+                <div class="deck-pl-actions">
+                  <button type="button" class="mini-pad deck-pl-auto-btn active" id="deck-pl-auto-A" aria-pressed="true" title="곡이 끝나면 Deck A 플레이리스트의 다음 곡을 자동 재생">연속재생</button>
+                  <button type="button" class="mini-pad" id="deck-pl-next-A" title="Deck A 플레이리스트 다음 곡 바로 로드">다음 곡</button>
+                  <button type="button" class="mini-pad" id="deck-pl-clear-A" title="Deck A 플레이리스트 비우기">비우기</button>
+                  <button type="button" class="mini-pad" id="deck-pl-close-A" aria-label="Deck A 플레이리스트 닫기">닫기</button>
+                </div>
+              </div>
+              <form class="deck-pl-add-form" id="deck-pl-form-A" autocomplete="off">
+                <input type="text" class="yt-url-input" id="deck-pl-input-A" placeholder="가수·제목 검색 또는 유튜브 곡·재생목록 링크..." aria-label="Deck A 플레이리스트 곡 검색 또는 링크 입력" />
+                <button type="submit" class="slot-btn yt">추가</button>
+              </form>
+              <div class="deck-pl-search-results" id="deck-pl-search-A" hidden></div>
+              <div class="deck-pl-list" id="deck-pl-list-A"></div>
+            </div>
+          </div>
+
+          <!-- FLUSH-MOUNTED SILVER TECHNICS SL-1200MK2 WITH PHYSICAL PERFORMANCE PADS -->
+          <div class="flush-cutout-well">
+            <section class="sl1200-chassis" id="deck-A" data-deck="A" aria-label="Deck A 실버 다이렉트 드라이브 턴테이블">
+              <div class="deck-drop-overlay" aria-hidden="true">
+                <div class="drop-badge">DECK A 턴테이블에 LP(MP3) 올리기</div>
+              </div>
+
+              <div class="adapter-holder-recess" aria-hidden="true"></div>
+
+              <div class="sl-platter-zone">
+                <div class="platter-rim" id="platter-A" title="LP 판을 마우스로 잡고 돌리면 직접 스크래치 및 구간 이동">
+                  <div class="platter-rotor" id="rotor-A">
+                    <svg class="platter-strobe-svg" viewBox="0 0 500 500" aria-hidden="true">
+                      <circle cx="250" cy="250" r="238" fill="none" stroke="#13171f" stroke-width="23.5" />
+                      <circle cx="250" cy="250" r="249.2" fill="none" stroke="rgba(218, 230, 248, 0.25)" stroke-width="1.2" />
+                      <circle cx="250" cy="250" r="228.5" fill="none" stroke="rgba(214, 228, 246, 0.22)" stroke-width="1.5" />
+                      <circle cx="250" cy="250" r="226.7" fill="none" stroke="#050608" stroke-width="2" />
+                      <!-- Row 1: Outer +6% Calibration Micro-Dots (180 dots) -->
+                      <circle cx="250" cy="250" r="245.5" fill="none" stroke="#7c8799" stroke-width="1.75" stroke-dasharray="0.01 8.559" stroke-linecap="round" />
+                      <!-- Row 2: Primary 0% Raised Die-Cast Strobe Dots (120 dots, embossed) -->
+                      <circle cx="250" cy="250" r="240.5" fill="none" stroke="rgba(0, 0, 0, 0.78)" stroke-width="4.2" stroke-dasharray="0.01 12.583" stroke-linecap="round" transform="translate(0.6, 0.8)" />
+                      <circle cx="250" cy="250" r="240.5" fill="none" stroke="#c7d3e3" stroke-width="3.5" stroke-dasharray="0.01 12.583" stroke-linecap="round" />
+                      <circle cx="250" cy="250" r="240.5" fill="none" stroke="#eff6ff" stroke-width="1.3" stroke-dasharray="0.01 12.583" stroke-linecap="round" transform="translate(-0.3, -0.4)" />
+                      <!-- Row 3: Inner +3.3% Calibration Micro-Dots (150 dots) -->
+                      <circle cx="250" cy="250" r="235.4" fill="none" stroke="#93a0b3" stroke-width="2.0" stroke-dasharray="0.01 9.850" stroke-linecap="round" />
+                      <!-- Row 4: Innermost -3.3% Micro-Dots (180 dots) -->
+                      <circle cx="250" cy="250" r="231.5" fill="none" stroke="#6c7789" stroke-width="1.45" stroke-dasharray="0.01 8.071" stroke-linecap="round" />
+                    </svg>
+                    <div class="vinyl-record" id="label-wrap-A">
+                      <div class="yt-iframe-slot" id="yt-slot-A">
+                        <div id="yt-player-A"></div>
+                      </div>
+                      <div class="vinyl-full-artwork" id="artwork-A"></div>
+                      <div class="vinyl-grooves" aria-hidden="true"></div>
+                      <div class="spindle-adapter">
+                        <div class="spindle-pin"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="platter-rim-sheen" aria-hidden="true"></div>
+                  <div class="vinyl-light-sheen" aria-hidden="true"></div>
+                </div>
+
+                <div class="stylus-target-tower" aria-hidden="true">
+                  <span class="target-beam"></span>
+                </div>
+
+                <!-- Audio-Technica AT-LP140X CNC Gimbal & AT-HS6 S-Shaped Tonearm -->
+                <div class="sl-tonearm-zone" id="tonearm-A" title="S자형 톤암 클릭 시 바늘 올리기 / 재생 전환">
+                  <svg class="s-tonearm-svg" viewBox="0 0 140 440" aria-hidden="true">
+                    <defs>
+                      <filter id="armFloatShadowA" x="-40%" y="-15%" width="180%" height="135%">
+                        <feDropShadow dx="-4" dy="7" stdDeviation="3.4" flood-color="#000000" flood-opacity="0.62" />
+                      </filter>
+                      <radialGradient id="vtaRingA" cx="34%" cy="30%" r="72%">
+                        <stop offset="0%" stop-color="#2c323e" />
+                        <stop offset="58%" stop-color="#171b22" />
+                        <stop offset="100%" stop-color="#0e1116" />
+                      </radialGradient>
+                      <radialGradient id="gimbalBowlA" cx="40%" cy="34%" r="68%">
+                        <stop offset="0%" stop-color="#212630" />
+                        <stop offset="68%" stop-color="#0e1116" />
+                        <stop offset="100%" stop-color="#080a0e" />
+                      </radialGradient>
+                      <linearGradient id="dialCapA" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#353c49" />
+                        <stop offset="52%" stop-color="#191d25" />
+                        <stop offset="100%" stop-color="#0e1116" />
+                      </linearGradient>
+                      <linearGradient id="cwGradA" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#11141a" />
+                        <stop offset="28%" stop-color="#3a4250" />
+                        <stop offset="46%" stop-color="#242933" />
+                        <stop offset="82%" stop-color="#13161c" />
+                        <stop offset="100%" stop-color="#282e38" />
+                      </linearGradient>
+                      <linearGradient id="yokeGradA" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#363d4a" />
+                        <stop offset="50%" stop-color="#1c2029" />
+                        <stop offset="100%" stop-color="#101319" />
+                      </linearGradient>
+                      <linearGradient id="tubeBodyA" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#2f3540" />
+                        <stop offset="38%" stop-color="#6e7889" />
+                        <stop offset="72%" stop-color="#3a414e" />
+                        <stop offset="100%" stop-color="#1f242c" />
+                      </linearGradient>
+                      <linearGradient id="collarGradA" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#4e5664" />
+                        <stop offset="35%" stop-color="#cfd8e5" />
+                        <stop offset="68%" stop-color="#7c8696" />
+                        <stop offset="100%" stop-color="#363c46" />
+                      </linearGradient>
+                      <linearGradient id="hsBodyA" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#282d37" />
+                        <stop offset="48%" stop-color="#15181f" />
+                        <stop offset="100%" stop-color="#0d1015" />
+                      </linearGradient>
+                    </defs>
+
+                    <!-- Stationary Recessed Gimbal Mount, Hydraulic Cueing Bar, Anti-Skate & Armrest -->
+                    <g class="tonearm-hit">
+                      <circle cx="70" cy="88" r="47" fill="#080a0e" />
+                      <circle cx="70" cy="88" r="46" fill="none" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+                      <!-- Knurled VTA Height-Adjustment Ring -->
+                      <circle cx="70" cy="88" r="43" fill="url(#vtaRingA)" stroke="#07090c" stroke-width="1" />
+                      <circle cx="70" cy="88" r="41" fill="none" stroke="rgba(215, 230, 248, 0.16)" stroke-width="2.2" stroke-dasharray="1.4 2.6" />
+                      <line x1="39" y1="59" x2="43.5" y2="63.5" stroke="#ffc675" stroke-width="1.3" stroke-linecap="round" />
+
+                      <!-- Stepped Gimbal Well & Countersunk Bolts -->
+                      <circle cx="70" cy="88" r="33.5" fill="url(#gimbalBowlA)" stroke="rgba(255, 255, 255, 0.11)" stroke-width="0.9" />
+                      <circle cx="70" cy="88" r="24" fill="#0d1016" stroke="rgba(210, 226, 246, 0.14)" stroke-width="0.8" />
+                      <circle cx="51" cy="69" r="1.9" fill="#2c3340" stroke="#080a0e" stroke-width="0.8" />
+                      <circle cx="89" cy="107" r="1.9" fill="#2c3340" stroke="#080a0e" stroke-width="0.8" />
+
+                      <!-- Hydraulic Cueing Lift Arc & Tactile Lever -->
+                      <path d="M 52 132 Q 73 141 96 130" fill="none" stroke="#1b2029" stroke-width="5.2" stroke-linecap="round" />
+                      <path d="M 53 131.5 Q 73 140 95 129.5" fill="none" stroke="rgba(220, 234, 250, 0.22)" stroke-width="1" stroke-linecap="round" />
+                      <line x1="94" y1="130.5" x2="112" y2="138" stroke="#2f3644" stroke-width="3.2" stroke-linecap="round" />
+                      <circle cx="113" cy="138.4" r="3" fill="#464f5e" stroke="#0b0d12" stroke-width="0.9" />
+
+                      <!-- Calibrated Anti-Skate Rotary Dial -->
+                      <circle cx="109" cy="111" r="13" fill="#080a0e" stroke="rgba(255, 255, 255, 0.07)" stroke-width="0.8" />
+                      <circle cx="109" cy="111" r="10.2" fill="url(#dialCapA)" stroke="rgba(215, 228, 245, 0.2)" stroke-width="0.8" />
+                      <circle cx="109" cy="111" r="8.2" fill="none" stroke="rgba(215, 230, 248, 0.22)" stroke-width="1.2" stroke-dasharray="0.9 2.9" />
+                      <line x1="109" y1="102.5" x2="109" y2="106.5" stroke="#d9e8f8" stroke-width="1.2" stroke-linecap="round" />
+
+                      <!-- Sculpted Molded Armrest Pedestal & Clasp Latch -->
+                      <rect x="73" y="268" width="14" height="20" rx="4" fill="#141820" stroke="rgba(255, 255, 255, 0.1)" stroke-width="0.9" />
+                      <rect x="75.5" y="271" width="9" height="14" rx="2.2" fill="#090b0f" />
+                      <path d="M 87 278 L 95 278" stroke="#5b6475" stroke-width="2.2" stroke-linecap="round" />
+                    </g>
+
+                    <!-- Floating Rotating S-Tonearm Assembly around Exact Pivot (70, 88) -->
+                    <g transform="translate(70, 88)">
+                      <g class="s-tonearm-rotor tonearm-hit" filter="url(#armFloatShadowA)">
+                        <!-- Rear Counterweight Stub -->
+                        <line x1="0" y1="-10" x2="0" y2="-67" stroke="url(#tubeBodyA)" stroke-width="6.4" stroke-linecap="round" />
+                        <line x1="-1.2" y1="-12" x2="-1.2" y2="-65" stroke="rgba(236, 244, 255, 0.45)" stroke-width="1.2" stroke-linecap="round" />
+
+                        <!-- Knurled Counterweight Barrel + Decoupled Force Gauge Ring -->
+                        <rect x="-16.5" y="-58" width="33" height="23" rx="3" fill="url(#cwGradA)" stroke="rgba(255, 255, 255, 0.12)" stroke-width="0.8" />
+                        <line x1="-14" y1="-56.8" x2="14" y2="-56.8" stroke="rgba(235, 244, 255, 0.22)" stroke-width="0.8" />
+                        <path d="M -11 -54 V -38 M -6.5 -54 V -38 M -2 -54 V -38 M 2.5 -54 V -38 M 7 -54 V -38 M 11.5 -54 V -38" stroke="rgba(255, 255, 255, 0.1)" stroke-width="0.9" />
+                        <rect x="-15.5" y="-34.2" width="31" height="6.4" rx="1.4" fill="#0d1016" stroke="rgba(215, 230, 248, 0.18)" stroke-width="0.7" />
+                        <line x1="-13" y1="-31" x2="13" y2="-31" stroke="rgba(235, 244, 255, 0.62)" stroke-width="1.4" stroke-dasharray="1 3.4" />
+                        <circle cx="0" cy="-24" r="1.2" fill="#ffc675" />
+
+                        <!-- CNC Dual-Axis Gimbal Yoke & Micro Bearing Screws -->
+                        <rect x="-21" y="-4.5" width="4" height="9" rx="1.2" fill="#3a4250" stroke="#0b0d12" stroke-width="0.8" />
+                        <rect x="17" y="-4.5" width="4" height="9" rx="1.2" fill="#3a4250" stroke="#0b0d12" stroke-width="0.8" />
+                        <rect x="-17.5" y="-12" width="35" height="24" rx="5.5" fill="url(#yokeGradA)" stroke="rgba(220, 234, 250, 0.18)" stroke-width="0.9" />
+                        <circle cx="0" cy="0" r="8.2" fill="#101319" stroke="rgba(210, 226, 246, 0.16)" stroke-width="0.8" />
+                        <circle cx="0" cy="0" r="5.2" fill="url(#collarGradA)" stroke="#141820" stroke-width="0.8" />
+                        <line x1="-3.2" y1="0" x2="3.2" y2="0" stroke="#181c24" stroke-width="1.1" stroke-linecap="round" />
+
+                        <!-- 4-Pass 3D Cylindrical Satin-Titanium S-Tube -->
+                        <path d="M 0 12 C 14 72, 18 138, 10 198 C 3 244, 5 268, -7 298" fill="none" stroke="url(#tubeBodyA)" stroke-width="7.2" stroke-linecap="round" />
+                        <path d="M 0 12 C 14 72, 18 138, 10 198 C 3 244, 5 268, -7 298" fill="none" stroke="rgba(182, 198, 220, 0.42)" stroke-width="2.5" stroke-linecap="round" transform="translate(-1.1, -0.4)" />
+                        <path d="M 0 12 C 14 72, 18 138, 10 198 C 3 244, 5 268, -7 298" fill="none" stroke="rgba(242, 248, 255, 0.72)" stroke-width="0.95" stroke-linecap="round" transform="translate(-1.6, -0.6)" />
+                        <path d="M 0 12 C 14 72, 18 138, 10 198 C 3 244, 5 268, -7 298" fill="none" stroke="rgba(0, 0, 0, 0.55)" stroke-width="1.3" stroke-linecap="round" transform="translate(1.5, 0.6)" />
+
+                        <!-- Knurled SME Bayonet Collar + Audio-Technica AT-HS6 Headshell & AT-VM95 Cartridge -->
+                        <g transform="translate(-7, 298) rotate(22)">
+                          <!-- Knurled SME Locking Collar -->
+                          <rect x="-5.6" y="-4.5" width="11.2" height="9" rx="1.6" fill="url(#collarGradA)" stroke="#171b22" stroke-width="0.8" />
+                          <path d="M -3.2 -3.5 V 3.5 M -1.1 -3.5 V 3.5 M 1.1 -3.5 V 3.5 M 3.2 -3.5 V 3.5" stroke="rgba(12, 16, 22, 0.48)" stroke-width="0.75" />
+                          <rect x="-4.8" y="4.3" width="9.6" height="1.8" fill="#12151c" />
+
+                          <!-- Slim Brushed-Titanium Ergonomic Finger Lift -->
+                          <path d="M 9.2 22.5 C 15.5 22.5, 19.5 18.5, 21.2 12.2" fill="none" stroke="#454e5d" stroke-width="2.6" stroke-linecap="round" />
+                          <path d="M 9.2 22.1 C 15.3 22.1, 19.2 18.2, 20.9 12.0" fill="none" stroke="rgba(236, 245, 255, 0.65)" stroke-width="0.85" stroke-linecap="round" />
+
+                          <!-- AT-HS6 Sculpted Die-Cast Matte-Black Headshell -->
+                          <path d="M -5 5.8 L 5 5.8 L 9.5 11.8 L 9.5 36.5 L 7.2 40.5 L -7.2 40.5 L -9.5 36.5 L -9.5 11.8 Z" fill="url(#hsBodyA)" stroke="rgba(218, 232, 248, 0.22)" stroke-width="0.9" stroke-linejoin="round" />
+                          <path d="M -7.6 12.6 L 7.6 12.6" stroke="rgba(255, 255, 255, 0.14)" stroke-width="0.8" />
+
+                          <!-- Twin Parallel Cartridge Mounting Slots & Stainless Hex Bolts -->
+                          <rect x="-5.4" y="14" width="2.4" height="16" rx="1.2" fill="#07090d" stroke="rgba(255, 255, 255, 0.12)" stroke-width="0.55" />
+                          <rect x="3.0" y="14" width="2.4" height="16" rx="1.2" fill="#07090d" stroke="rgba(255, 255, 255, 0.12)" stroke-width="0.55" />
+                          <circle cx="-4.2" cy="21.5" r="1.55" fill="#b7c3d4" stroke="#0c0f14" stroke-width="0.5" />
+                          <circle cx="4.2" cy="21.5" r="1.55" fill="#b7c3d4" stroke="#0c0f14" stroke-width="0.5" />
+                          <circle cx="-4.2" cy="21.5" r="0.55" fill="#181d26" />
+                          <circle cx="4.2" cy="21.5" r="0.55" fill="#181d26" />
+
+                          <!-- Minimal Engraved Audio-Technica Triangle Mark -->
+                          <path d="M 0 32.8 L -2.6 37.4 L 2.6 37.4 Z" fill="none" stroke="rgba(215, 230, 246, 0.42)" stroke-width="0.85" stroke-linejoin="round" />
+
+                          <!-- AT-VM95 / AT-XP Cartridge Nose & Precision V-Groove Cue Sightline -->
+                          <path d="M -6.2 40.5 L 6.2 40.5 L 4.5 46.2 L -4.5 46.2 Z" fill="#1a202a" stroke="rgba(215, 230, 246, 0.24)" stroke-width="0.75" stroke-linejoin="round" />
+                          <line class="stylus-sightline deck-a-sight" x1="0" y1="41.4" x2="0" y2="45.8" stroke="#d9e4f0" stroke-width="1.35" stroke-linecap="round" />
+                        </g>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Bottom Hardware Strip: Power/Strobe + START·STOP + 33/45 + Physical Performance Pads -->
+              <div class="sl-bottom-deck-strip">
+                <div class="sl-lower-left-cluster">
+                  <div class="strobe-power-tower" id="strobe-A" title="Strobe Illuminator · Power ON">
+                    <span class="power-rotary-cap"></span>
+                    <span class="strobe-prism-led"></span>
+                  </div>
+                  <button type="button" class="sl-start-stop-btn" id="play-btn-A" title="재생 / 정지 (단축키 Q)">
+                    <span class="start-led"></span>
+                    <span>START·STOP</span>
+                  </button>
+                  <div class="sl-rpm-pair" role="group" aria-label="Deck A 회전수">
+                    <button type="button" class="sl-rpm-btn rpm-btn active" data-deck="A" data-rpm="33">33</button>
+                    <button type="button" class="sl-rpm-btn rpm-btn" data-deck="A" data-rpm="45">45</button>
+                  </div>
+                </div>
+
+                <!-- Tactile Hardware Performance Pads directly on Turntable Plinth -->
+                <div class="sl-hw-perf-row">
+                  <button type="button" class="sl-perf-pad cue-pad" id="cue-btn-A" title="CUE 지정 및 복귀 (W)">CUE</button>
+                  <div class="sl-pad-cluster" role="group" aria-label="Deck A 핫큐 패드">
+                    <button type="button" class="sl-perf-pad hotcue-btn" data-deck="A" data-slot="0" title="핫큐 1 (지정 후 클릭 이동 · ×/우클릭/길게 누르기 삭제)">1</button>
+                    <button type="button" class="sl-perf-pad hotcue-btn" data-deck="A" data-slot="1" title="핫큐 2 (지정 후 클릭 이동 · ×/우클릭/길게 누르기 삭제)">2</button>
+                    <button type="button" class="sl-perf-pad hotcue-btn" data-deck="A" data-slot="2" title="핫큐 3 (지정 후 클릭 이동 · ×/우클릭/길게 누르기 삭제)">3</button>
+                    <button type="button" class="sl-perf-pad hotcue-del-btn" id="hotcue-del-A" disabled aria-label="Deck A 핫큐 삭제 모드" title="핫큐 삭제 모드 (클릭 후 지울 번호 선택)">
+                      <svg class="ui-icon tiny" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sl-pad-cluster" role="group" aria-label="Deck A 구간 반복 루프">
+                    <button type="button" class="sl-perf-pad loop-btn" data-deck="A" data-beats="4" title="4박자 자동 루프">4B</button>
+                    <button type="button" class="sl-perf-pad loop-btn" data-deck="A" data-beats="8" title="8박자 자동 루프">8B</button>
+                  </div>
+                  <button type="button" class="sl-perf-pad sync-pad" id="sync-btn-A" title="반대쪽 턴테이블 BPM에 자동 동기화 (단축키 S)">SYNC</button>
+                  <button type="button" class="sl-perf-pad key-pad" id="keylock-btn-A" title="속도를 바꿔도 원곡 가수 음정 유지 (Master Tempo)">KEY</button>
+                </div>
+              </div>
+
+              <!-- Recessed Vertical Speed / Pitch Fader Slot -->
+              <div class="sl-pitch-recess">
+                <div class="sl-pitch-top">
+                  <span class="sl-pitch-label">속도</span>
+                  <button type="button" class="sl-quartz-btn active" id="pitch-reset-A" title="클릭 시 1.0x 원속도로 초기화">
+                    <span class="quartz-led"></span>1.0x
+                  </button>
+                </div>
+                <div class="sl-pitch-slot-wrap">
+                  <div class="sl-pitch-scale" id="pitch-scale-A" aria-hidden="true">
+                    <span>0.5</span>
+                    <span>·</span>
+                    <span class="zero">1.0</span>
+                    <span>·</span>
+                    <span>1.5</span>
+                  </div>
+                  <input
+                    type="range"
+                    class="sl-pitch-input"
+                    id="pitch-A"
+                    min="0.5"
+                    max="1.5"
+                    step="0.005"
+                    value="1"
+                    title="위(느리게) ~ 아래(빠르게) 드래그 · 더블클릭 시 1.0x 초기화"
+                    aria-label="Deck A 음악 속도 슬라이더"
+                  />
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ==================== CENTER ALL-SLIDER XONE MIXER ==================== -->
+        <div class="booth-mixer-column">
+          <div class="flush-cutout-well mixer-well">
+            <section class="xone-mixer" aria-label="2채널 슬라이더 DJ 믹서">
+              <span class="hex-bolt tl" aria-hidden="true"></span>
+              <span class="hex-bolt tr" aria-hidden="true"></span>
+              <span class="hex-bolt bl" aria-hidden="true"></span>
+              <span class="hex-bolt br" aria-hidden="true"></span>
+
+              <div class="xone-header">
+                <span class="xone-brand">AUDIO-TECHNICA</span>
+                <span class="xone-series">AT-MX2 NIGHT</span>
+              </div>
+
+              <!-- Twin Sapphire-Blue Night Analog VU Bridge -->
+              <div class="vu-meter-bay">
+                <div class="vu-unit">
+                  <div class="vu-face">
+                    <svg class="vu-arc-svg" viewBox="0 0 120 48" aria-hidden="true">
+                      <path d="M 15 34 A 56 56 0 0 1 82 18" fill="none" stroke="rgba(164, 218, 255, 0.42)" stroke-width="1.4" />
+                      <path d="M 82 18 A 56 56 0 0 1 105 33" fill="none" stroke="rgba(255, 92, 78, 0.85)" stroke-width="1.8" />
+                      <line x1="21" y1="29" x2="24" y2="33" stroke="#9fd4f8" stroke-width="1" />
+                      <line x1="40" y1="20" x2="42" y2="25" stroke="#9fd4f8" stroke-width="1" />
+                      <line x1="60" y1="16" x2="60" y2="22" stroke="#c8e8ff" stroke-width="1.1" />
+                      <line x1="80" y1="18" x2="78" y2="23" stroke="#ff6d60" stroke-width="1.2" />
+                      <line x1="98" y1="27" x2="94" y2="31" stroke="#ff6d60" stroke-width="1.2" />
+                    </svg>
+                    <div class="vu-scale-arc" aria-hidden="true">
+                      <span>-20</span><span>-10</span><span>-3</span><span class="hot">0</span><span class="hot">+3</span>
+                    </div>
+                    <div class="vu-label">CH 1 · A</div>
+                    <div class="vu-needle" id="vu-needle-A"></div>
+                    <div class="vu-pivot"></div>
+                    <span class="vu-peak-led" id="vu-peak-A"></span>
+                  </div>
+                </div>
+
+                <div class="vu-unit">
+                  <div class="vu-face">
+                    <svg class="vu-arc-svg" viewBox="0 0 120 48" aria-hidden="true">
+                      <path d="M 15 34 A 56 56 0 0 1 82 18" fill="none" stroke="rgba(164, 218, 255, 0.42)" stroke-width="1.4" />
+                      <path d="M 82 18 A 56 56 0 0 1 105 33" fill="none" stroke="rgba(255, 92, 78, 0.85)" stroke-width="1.8" />
+                      <line x1="21" y1="29" x2="24" y2="33" stroke="#9fd4f8" stroke-width="1" />
+                      <line x1="40" y1="20" x2="42" y2="25" stroke="#9fd4f8" stroke-width="1" />
+                      <line x1="60" y1="16" x2="60" y2="22" stroke="#c8e8ff" stroke-width="1.1" />
+                      <line x1="80" y1="18" x2="78" y2="23" stroke="#ff6d60" stroke-width="1.2" />
+                      <line x1="98" y1="27" x2="94" y2="31" stroke="#ff6d60" stroke-width="1.2" />
+                    </svg>
+                    <div class="vu-scale-arc" aria-hidden="true">
+                      <span>-20</span><span>-10</span><span>-3</span><span class="hot">0</span><span class="hot">+3</span>
+                    </div>
+                    <div class="vu-label">CH 2 · B</div>
+                    <div class="vu-needle" id="vu-needle-B"></div>
+                    <div class="vu-pivot"></div>
+                    <span class="vu-peak-led" id="vu-peak-B"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Master & LP Noise Horizontal Sliders -->
+              <div class="mixer-master-sliders">
+                <div class="mixer-routing-readout" id="mixer-routing-badge">
+                  A → LEFT · B → RIGHT
+                </div>
+
+                <div class="h-slider-row">
+                  <div class="h-slider-head">
+                    <label for="slider-master">전체 볼륨 (MASTER)</label>
+                    <span class="h-slider-val" id="val-master">90%</span>
+                  </div>
+                  <input
+                    type="range"
+                    class="mixer-h-range master-accent"
+                    id="slider-master"
+                    min="0"
+                    max="1.2"
+                    step="0.01"
+                    value="0.9"
+                    data-default="0.9"
+                  />
+                </div>
+
+                <div class="h-slider-row">
+                  <div class="h-slider-head">
+                    <div class="crackle-head-left">
+                      <label for="slider-crackle">LP 바늘 질감음량</label>
+                      <button type="button" class="mini-pad crackle-inline-toggle" id="btn-toggle-crackle" aria-pressed="false" title="아날로그 LP 바늘 지글거림 켜기/끄기">OFF</button>
+                    </div>
+                    <span class="h-slider-val" id="val-crackle">30%</span>
+                  </div>
+                  <input
+                    type="range"
+                    class="mixer-h-range amber-accent"
+                    id="slider-crackle"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value="0.3"
+                    data-default="0.3"
+                  />
+                </div>
+
+                <!-- Pro Mixer Utility Strip (Auto-DJ Style · Auto-Gain · Curve · Limiter) -->
+                <div class="mixer-pro-strip" role="group" aria-label="믹서 전환 스타일 및 마스터 보호 설정">
+                  <button type="button" class="mini-pad mix-style-btn active" id="btn-mix-style" title="AUTO DJ 전환 스타일 전환 (스마트 자동 · 롱 블렌드 · 필터 전환 · 루프 믹스 · 에코 아웃 · 워시 아웃)">스마트 자동</button>
+                  <button type="button" class="mini-pad autogain-btn active" id="btn-auto-gain" aria-pressed="true" title="트랙 간 음량 차이를 자동으로 평준화 (Auto-Gain)">AUTO GAIN</button>
+                  <button type="button" class="mini-pad xfade-curve-btn" id="btn-xfade-curve" title="크로스페이더 커브 전환 (스무스 믹스 · 빠른 컷)">스무스</button>
+                  <span class="limiter-pill" id="limiter-led" title="마스터 브릭월 세이프티 리미터 상시 보호 중">LIMIT</span>
+                </div>
+              </div>
+
+              <!-- 2-Channel Linear EQ + Filter + Volume Faders -->
+              <div class="mixer-channels-grid">
+                <div class="channel-strip" data-ch="A">
+                  <div class="ch-title">CH 1 · A</div>
+
+                  <div class="eq-preset-grid" role="group" aria-label="CH 1 사운드 프리셋">
+                    <button type="button" class="eq-preset-btn active" data-deck="A" data-eqpreset="flat" title="플랫 · 원음 그대로 (EQ 초기화)">플랫</button>
+                    <button type="button" class="eq-preset-btn" data-deck="A" data-eqpreset="warm" title="저음 강화 · 따뜻하고 묵직한 로우">저음+</button>
+                    <button type="button" class="eq-preset-btn" data-deck="A" data-eqpreset="bass" title="베이스 강화 · 60Hz 서브베이스 킥 펀치">베이스+</button>
+                    <button type="button" class="eq-preset-btn" data-deck="A" data-eqpreset="vocal" title="보컬 강화 · 가수 목소리를 앞으로">보컬+</button>
+                    <button type="button" class="eq-preset-btn" data-deck="A" data-eqpreset="treble" title="고음 강화 · 선명한 하이햇과 공기감">고음+</button>
+                    <button type="button" class="eq-preset-btn" data-deck="A" data-eqpreset="club" title="클럽 · 저음과 고음을 함께 살린 V자 사운드">클럽</button>
+                  </div>
+
+                  <div class="eq-slider-group">
+                    <div class="eq-slider-item">
+                      <div class="eq-label-row">
+                        <label for="eq-high-A">고음 HI</label>
+                        <span class="eq-val" id="val-high-A">0dB</span>
+                      </div>
+                      <input type="range" class="mixer-h-range eq-center" id="eq-high-A" min="-15" max="15" step="0.5" value="0" data-default="0" title="더블클릭 시 0dB 중앙 초기화" />
+                    </div>
+
+                    <div class="eq-slider-item">
+                      <div class="eq-label-row">
+                        <label for="eq-mid-A">중음 MID</label>
+                        <span class="eq-val" id="val-mid-A">0dB</span>
+                      </div>
+                      <input type="range" class="mixer-h-range eq-center" id="eq-mid-A" min="-15" max="15" step="0.5" value="0" data-default="0" title="더블클릭 시 0dB 중앙 초기화" />
+                    </div>
+
+                    <div class="eq-slider-item">
+                      <div class="eq-label-row">
+                        <label for="eq-low-A">저음 LO</label>
+                        <span class="eq-val" id="val-low-A">0dB</span>
+                      </div>
+                      <input type="range" class="mixer-h-range eq-center" id="eq-low-A" min="-15" max="15" step="0.5" value="0" data-default="0" title="더블클릭 시 0dB 중앙 초기화" />
+                    </div>
+
+                    <div class="eq-slider-item vcf-item">
+                      <div class="eq-label-row">
+                        <label for="filter-A" class="vcf-tag">필터 VCF</label>
+                        <span class="eq-val vcf-tag" id="val-filter-A">OFF</span>
+                      </div>
+                      <input type="range" class="mixer-h-range vcf-range" id="filter-A" min="-1" max="1" step="0.02" value="0" data-default="0" title="좌: 저역필터(LPF) / 우: 고역필터(HPF) · 더블클릭 OFF" />
+                    </div>
+                  </div>
+
+                  <div class="ch-fader-block">
+                    <div class="fader-db-ticks" aria-hidden="true">
+                      <span>10</span><span>8</span><span>6</span><span>4</span><span>2</span><span>0</span>
+                    </div>
+                    <input
+                      type="range"
+                      class="ch-vol-fader"
+                      id="vol-A"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value="0.9"
+                      aria-label="CH 1 볼륨 페이더"
+                    />
+                  </div>
+                </div>
+
+                <div class="center-led-ladder" aria-hidden="true">
+                  <div class="led-col" id="led-col-A">
+                    <span class="seg red"></span>
+                    <span class="seg red"></span>
+                    <span class="seg amber"></span>
+                    <span class="seg amber"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                  </div>
+                  <div class="led-col" id="led-col-B">
+                    <span class="seg red"></span>
+                    <span class="seg red"></span>
+                    <span class="seg amber"></span>
+                    <span class="seg amber"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                    <span class="seg cyan"></span>
+                  </div>
+                </div>
+
+                <div class="channel-strip" data-ch="B">
+                  <div class="ch-title">CH 2 · B</div>
+
+                  <div class="eq-preset-grid" role="group" aria-label="CH 2 사운드 프리셋">
+                    <button type="button" class="eq-preset-btn active" data-deck="B" data-eqpreset="flat" title="플랫 · 원음 그대로 (EQ 초기화)">플랫</button>
+                    <button type="button" class="eq-preset-btn" data-deck="B" data-eqpreset="warm" title="저음 강화 · 따뜻하고 묵직한 로우">저음+</button>
+                    <button type="button" class="eq-preset-btn" data-deck="B" data-eqpreset="bass" title="베이스 강화 · 60Hz 서브베이스 킥 펀치">베이스+</button>
+                    <button type="button" class="eq-preset-btn" data-deck="B" data-eqpreset="vocal" title="보컬 강화 · 가수 목소리를 앞으로">보컬+</button>
+                    <button type="button" class="eq-preset-btn" data-deck="B" data-eqpreset="treble" title="고음 강화 · 선명한 하이햇과 공기감">고음+</button>
+                    <button type="button" class="eq-preset-btn" data-deck="B" data-eqpreset="club" title="클럽 · 저음과 고음을 함께 살린 V자 사운드">클럽</button>
+                  </div>
+
+                  <div class="eq-slider-group">
+                    <div class="eq-slider-item">
+                      <div class="eq-label-row">
+                        <label for="eq-high-B">고음 HI</label>
+                        <span class="eq-val" id="val-high-B">0dB</span>
+                      </div>
+                      <input type="range" class="mixer-h-range eq-center" id="eq-high-B" min="-15" max="15" step="0.5" value="0" data-default="0" title="더블클릭 시 0dB 중앙 초기화" />
+                    </div>
+
+                    <div class="eq-slider-item">
+                      <div class="eq-label-row">
+                        <label for="eq-mid-B">중음 MID</label>
+                        <span class="eq-val" id="val-mid-B">0dB</span>
+                      </div>
+                      <input type="range" class="mixer-h-range eq-center" id="eq-mid-B" min="-15" max="15" step="0.5" value="0" data-default="0" title="더블클릭 시 0dB 중앙 초기화" />
+                    </div>
+
+                    <div class="eq-slider-item">
+                      <div class="eq-label-row">
+                        <label for="eq-low-B">저음 LO</label>
+                        <span class="eq-val" id="val-low-B">0dB</span>
+                      </div>
+                      <input type="range" class="mixer-h-range eq-center" id="eq-low-B" min="-15" max="15" step="0.5" value="0" data-default="0" title="더블클릭 시 0dB 중앙 초기화" />
+                    </div>
+
+                    <div class="eq-slider-item vcf-item">
+                      <div class="eq-label-row">
+                        <label for="filter-B" class="vcf-tag">필터 VCF</label>
+                        <span class="eq-val vcf-tag" id="val-filter-B">OFF</span>
+                      </div>
+                      <input type="range" class="mixer-h-range vcf-range" id="filter-B" min="-1" max="1" step="0.02" value="0" data-default="0" title="좌: 저역필터(LPF) / 우: 고역필터(HPF) · 더블클릭 OFF" />
+                    </div>
+                  </div>
+
+                  <div class="ch-fader-block">
+                    <input
+                      type="range"
+                      class="ch-vol-fader"
+                      id="vol-B"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value="0.9"
+                      aria-label="CH 2 볼륨 페이더"
+                    />
+                    <div class="fader-db-ticks" aria-hidden="true">
+                      <span>10</span><span>8</span><span>6</span><span>4</span><span>2</span><span>0</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Xone X-Fader & Smart Auto-DJ Bay -->
+              <div class="crossfader-bay">
+                <div class="xfade-auto-row">
+                  <button type="button" class="auto-xfade-btn" id="auto-to-A" title="새 곡을 0%부터 부드럽게 페이드인하며 Deck A로 전환">
+                    <svg class="ui-icon tiny" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M10.5 3.5L5.5 8l5 4.5" />
+                    </svg>
+                    AUTO A
+                  </button>
+                  <div class="autodj-center-controls">
+                    <button
+                      type="button"
+                      class="auto-xfade-btn autodj-toggle"
+                      id="btn-auto-dj"
+                      title="곡이 끝나갈 때 반대편 데크(또는 LP 보관함 다음 곡)로 자동 오토페이드·페이드인 전환"
+                    >
+                      AUTO DJ
+                    </button>
+                    <button
+                      type="button"
+                      class="auto-xfade-btn fade-dur-btn"
+                      id="btn-fade-dur"
+                      title="AUTO DJ 프레이징 길이 전환 (4마디 · 8마디 · 16마디)"
+                    >
+                      8마디
+                    </button>
+                  </div>
+                  <button type="button" class="auto-xfade-btn" id="auto-to-B" title="새 곡을 0%부터 부드럽게 페이드인하며 Deck B로 전환">
+                    AUTO B
+                    <svg class="ui-icon tiny" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M5.5 3.5l5 4.5-5 4.5" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="xfade-rail-wrap">
+                  <span class="xfade-side">A</span>
+                  <input
+                    type="range"
+                    id="crossfader"
+                    class="crossfader-input"
+                    min="-1"
+                    max="1"
+                    step="0.01"
+                    value="0"
+                    aria-label="크로스페이더 A / B"
+                  />
+                  <span class="xfade-side">B</span>
+                </div>
+                <div class="xfade-ticks">
+                  <span>DECK A</span>
+                  <button type="button" class="xfade-center-btn" id="xfade-center">CENTER</button>
+                  <span>DECK B</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ==================== RIGHT BAY: DECK B ==================== -->
+        <div class="booth-deck-column">
+          <div class="recessed-monitor-bay" id="vfd-B">
+            <div class="loader-strip">
+              <span class="bay-tag">DECK B</span>
+              <span class="deck-mode-tag" id="mode-tag-B">EMPTY</span>
+              <form class="yt-load-form" id="yt-form-B" autocomplete="off">
+                <input
+                  type="text"
+                  id="yt-input-B"
+                  class="yt-url-input"
+                  placeholder="가수·제목 검색 또는 유튜브·플리 링크..."
+                  aria-label="Deck B 유튜브 링크, 재생목록 또는 가수·제목 검색"
+                />
+                <button type="submit" class="slot-btn yt" id="yt-submit-B">검색</button>
+              </form>
+              <label class="slot-btn mp3" title="맥북에서 MP3·WAV·M4A·FLAC 오디오 파일 불러오기">
+                <input type="file" id="mp3-input-B" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden />
+                MP3
+              </label>
+              <button type="button" class="slot-btn deck-pl-btn" id="deck-pl-btn-B" aria-expanded="false" aria-controls="deck-pl-panel-B" title="Deck B 전용 플레이리스트 열기/닫기">
+                플리 <span class="deck-pl-cnt" id="deck-pl-cnt-B">0</span>
+              </button>
+              <div class="yt-search-dropdown" id="yt-search-results-B" hidden role="listbox" aria-label="Deck B 유튜브 검색 결과"></div>
+            </div>
+
+            <div class="vfd-meta-row">
+              <div class="vfd-title-wrap">
+                <span class="vfd-title" id="title-B">유튜브 링크·제목 검색 또는 MP3 파일을 아래 LP에 드래그하세요</span>
+              </div>
+              <div class="vfd-stats">
+                <button type="button" class="vfd-bpm-badge" id="bpm-readout-B" title="클릭: ½배 / 2배 BPM 옥타브 보정 · 우클릭: BPM·Key 재분석">--.- BPM</button>
+                <div class="vfd-key-ctrl" role="group" aria-label="Deck B 조성 및 반음 키 시프트">
+                  <button type="button" class="mini-pad key-step-btn" data-deck="B" data-semidelta="-1" title="반음 내리기 (-1st · Signalsmith WASM)">♭</button>
+                  <button type="button" class="vfd-key-badge" id="key-readout-B" title="감지된 조성(Camelot) · 클릭 시 0 반음 초기화">--</button>
+                  <button type="button" class="mini-pad key-step-btn" data-deck="B" data-semidelta="1" title="반음 올리기 (+1st · Signalsmith WASM)">♯</button>
+                </div>
+                <span class="vfd-ear-badge" id="ear-badge-B">EAR: R</span>
+                <span class="vfd-pitch" id="pitch-readout-B">1.00x</span>
+              </div>
+            </div>
+
+            <div class="vfd-groove-bar" id="seek-bar-B" title="클릭·드래그하여 곡 재생 위치 탐색 (빨강:베이스 / 초록:보컬 / 파랑:하이햇)">
+              <canvas class="waveform-canvas" id="wave-B" width="540" height="24"></canvas>
+              <div class="groove-shimmer" aria-hidden="true"></div>
+              <div class="loop-highlight" id="loop-region-B" hidden></div>
+              <div class="groove-progress" id="progress-B"></div>
+              <div class="groove-playhead" id="playhead-B"></div>
+              <div class="cue-markers" id="cue-markers-B"></div>
+            </div>
+
+            <div class="vfd-bottom-row">
+              <div class="vfd-status-wrap">
+                <span class="vfd-state-dot" id="state-dot-B"></span>
+                <span class="vfd-status" id="status-B">STANDBY</span>
+              </div>
+
+              <div class="speed-inline-ctrl" role="group" aria-label="Deck B 음악 속도 조절">
+                <span class="speed-inline-label">속도</span>
+                <button type="button" class="mini-pad speed-step-btn" data-deck="B" data-delta="-1" aria-label="Deck B 속도 느리게" title="재생 속도 느리게">−</button>
+                <button type="button" class="mini-pad speed-val-btn" id="speed-reset-B" title="클릭 시 원속도(1.00x)로 초기화">1.00x</button>
+                <button type="button" class="mini-pad speed-step-btn" data-deck="B" data-delta="1" aria-label="Deck B 속도 빠르게" title="재생 속도 빠르게">+</button>
+                <button type="button" class="mini-pad speed-range-btn" id="speed-range-B" title="속도 조절 범위 전환 (±50% · 2.0x · ±16%)">±50%</button>
+              </div>
+
+              <div class="utility-pad-bar">
+                <button type="button" class="mini-pad mon-cue-btn active" id="mon-btn-B" title="DJ 프리큐 이어폰 모니터">MON</button>
+                <button type="button" class="mini-pad video-toggle-btn" id="video-btn-B" title="LP 전체에 유튜브 영상 표시">영상</button>
+              </div>
+
+              <div class="vfd-timers">
+                <span id="elapsed-B">00:00.0</span>
+                <span class="vfd-sep">/</span>
+                <span id="duration-B">00:00.0</span>
+                <span class="vfd-remain" id="remain-B">-00:00</span>
+              </div>
+            </div>
+
+            <!-- Real-Time DSP + Apple Silicon AI Vocal Reduction & Removal Bar -->
+            <div class="vocal-control-strip" role="group" aria-label="Deck B 보컬 감소 및 제거 조절">
+              <span class="vocal-strip-label">보컬 조절</span>
+              <div class="vocal-preset-group">
+                <button type="button" class="mini-pad vocal-preset-btn active" data-deck="B" data-vpreset="full" title="원곡 보컬 100% 그대로 재생">원곡</button>
+                <button type="button" class="mini-pad vocal-preset-btn" data-deck="B" data-vpreset="reduce" title="가수 목소리를 자연스럽게 줄여 반주와 블렌딩 (32%)">보컬 감소</button>
+                <button type="button" class="mini-pad vocal-preset-btn" data-deck="B" data-vpreset="remove" title="가수 목소리를 제거해 MR(반주) 위주로 재생">보컬 제거</button>
+                <button type="button" class="mini-pad vocal-preset-btn" data-deck="B" data-vpreset="solo" title="반주를 줄이고 가수 목소리(아카펠라)만 강조">보컬만</button>
+              </div>
+              <div class="vocal-slider-wrap" title="보컬 음량 비율 세밀 조절 (0% 제거 ~ 100% 원곡 · 더블클릭 초기화)">
+                <input
+                  type="range"
+                  class="mixer-h-range vocal-range"
+                  id="vocal-level-B"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="100"
+                  aria-label="Deck B 보컬 음량 슬라이더"
+                />
+                <span class="vocal-pct-readout" id="vocal-val-B">100%</span>
+              </div>
+              <button
+                type="button"
+                class="mini-pad ai-stem-btn"
+                id="stem-trigger-B"
+                disabled
+                title="Apple Silicon AI(Demucs)로 4-Stem(보컬·드럼·베이스·멜로디) 무손실 분리를 적용합니다"
+              >
+                AI 정밀 분리
+              </button>
+              <button
+                type="button"
+                class="mini-pad stem4-toggle-btn"
+                id="stem4-toggle-B"
+                hidden
+                title="4-Stem 개별 볼륨 믹서 열기/닫기"
+              >
+                4-STEM
+              </button>
+            </div>
+
+            <div class="stem4-panel" id="stem4-panel-B" hidden role="group" aria-label="Deck B 4-Stem 개별 믹서">
+              <div class="stem4-slot">
+                <button type="button" class="stem4-mute-lbl" data-deck="B" data-stem="vocals" title="클릭: 보컬 음소거/복원">보컬</button>
+                <input type="range" class="mixer-h-range stem4-range" data-deck="B" data-stem="vocals" min="0" max="100" value="100" aria-label="Deck B 보컬 스템 음량" />
+              </div>
+              <div class="stem4-slot">
+                <button type="button" class="stem4-mute-lbl" data-deck="B" data-stem="drums" title="클릭: 드럼 음소거/복원">드럼</button>
+                <input type="range" class="mixer-h-range stem4-range" data-deck="B" data-stem="drums" min="0" max="100" value="100" aria-label="Deck B 드럼 스템 음량" />
+              </div>
+              <div class="stem4-slot">
+                <button type="button" class="stem4-mute-lbl" data-deck="B" data-stem="bass" title="클릭: 베이스 음소거/복원">베이스</button>
+                <input type="range" class="mixer-h-range stem4-range" data-deck="B" data-stem="bass" min="0" max="100" value="100" aria-label="Deck B 베이스 스템 음량" />
+              </div>
+              <div class="stem4-slot">
+                <button type="button" class="stem4-mute-lbl" data-deck="B" data-stem="other" title="클릭: 멜로디 음소거/복원">멜로디</button>
+                <input type="range" class="mixer-h-range stem4-range" data-deck="B" data-stem="other" min="0" max="100" value="100" aria-label="Deck B 멜로디 스템 음량" />
+              </div>
+            </div>
+
+            <!-- Deck B Dedicated Playlist Drawer Overlay -->
+            <div class="deck-pl-panel" id="deck-pl-panel-B" hidden role="region" aria-label="Deck B 전용 플레이리스트">
+              <div class="deck-pl-header">
+                <strong class="deck-pl-title">DECK B 플레이리스트</strong>
+                <div class="deck-pl-actions">
+                  <button type="button" class="mini-pad deck-pl-auto-btn active" id="deck-pl-auto-B" aria-pressed="true" title="곡이 끝나면 Deck B 플레이리스트의 다음 곡을 자동 재생">연속재생</button>
+                  <button type="button" class="mini-pad" id="deck-pl-next-B" title="Deck B 플레이리스트 다음 곡 바로 로드">다음 곡</button>
+                  <button type="button" class="mini-pad" id="deck-pl-clear-B" title="Deck B 플레이리스트 비우기">비우기</button>
+                  <button type="button" class="mini-pad" id="deck-pl-close-B" aria-label="Deck B 플레이리스트 닫기">닫기</button>
+                </div>
+              </div>
+              <form class="deck-pl-add-form" id="deck-pl-form-B" autocomplete="off">
+                <input type="text" class="yt-url-input" id="deck-pl-input-B" placeholder="가수·제목 검색 또는 유튜브 곡·재생목록 링크..." aria-label="Deck B 플레이리스트 곡 검색 또는 링크 입력" />
+                <button type="submit" class="slot-btn yt">추가</button>
+              </form>
+              <div class="deck-pl-search-results" id="deck-pl-search-B" hidden></div>
+              <div class="deck-pl-list" id="deck-pl-list-B"></div>
+            </div>
+          </div>
+
+          <div class="flush-cutout-well">
+            <section class="sl1200-chassis" id="deck-B" data-deck="B" aria-label="Deck B 실버 다이렉트 드라이브 턴테이블">
+              <div class="deck-drop-overlay" aria-hidden="true">
+                <div class="drop-badge">DECK B 턴테이블에 LP(MP3) 올리기</div>
+              </div>
+
+              <div class="adapter-holder-recess" aria-hidden="true"></div>
+
+              <div class="sl-platter-zone">
+                <div class="platter-rim" id="platter-B" title="LP 판을 마우스로 잡고 돌리면 직접 스크래치 및 구간 이동">
+                  <div class="platter-rotor" id="rotor-B">
+                    <svg class="platter-strobe-svg" viewBox="0 0 500 500" aria-hidden="true">
+                      <circle cx="250" cy="250" r="238" fill="none" stroke="#13171f" stroke-width="23.5" />
+                      <circle cx="250" cy="250" r="249.2" fill="none" stroke="rgba(218, 230, 248, 0.25)" stroke-width="1.2" />
+                      <circle cx="250" cy="250" r="228.5" fill="none" stroke="rgba(214, 228, 246, 0.22)" stroke-width="1.5" />
+                      <circle cx="250" cy="250" r="226.7" fill="none" stroke="#050608" stroke-width="2" />
+                      <!-- Row 1: Outer +6% Calibration Micro-Dots (180 dots) -->
+                      <circle cx="250" cy="250" r="245.5" fill="none" stroke="#7c8799" stroke-width="1.75" stroke-dasharray="0.01 8.559" stroke-linecap="round" />
+                      <!-- Row 2: Primary 0% Raised Die-Cast Strobe Dots (120 dots, embossed) -->
+                      <circle cx="250" cy="250" r="240.5" fill="none" stroke="rgba(0, 0, 0, 0.78)" stroke-width="4.2" stroke-dasharray="0.01 12.583" stroke-linecap="round" transform="translate(0.6, 0.8)" />
+                      <circle cx="250" cy="250" r="240.5" fill="none" stroke="#c7d3e3" stroke-width="3.5" stroke-dasharray="0.01 12.583" stroke-linecap="round" />
+                      <circle cx="250" cy="250" r="240.5" fill="none" stroke="#eff6ff" stroke-width="1.3" stroke-dasharray="0.01 12.583" stroke-linecap="round" transform="translate(-0.3, -0.4)" />
+                      <!-- Row 3: Inner +3.3% Calibration Micro-Dots (150 dots) -->
+                      <circle cx="250" cy="250" r="235.4" fill="none" stroke="#93a0b3" stroke-width="2.0" stroke-dasharray="0.01 9.850" stroke-linecap="round" />
+                      <!-- Row 4: Innermost -3.3% Micro-Dots (180 dots) -->
+                      <circle cx="250" cy="250" r="231.5" fill="none" stroke="#6c7789" stroke-width="1.45" stroke-dasharray="0.01 8.071" stroke-linecap="round" />
+                    </svg>
+                    <div class="vinyl-record" id="label-wrap-B">
+                      <div class="yt-iframe-slot" id="yt-slot-B">
+                        <div id="yt-player-B"></div>
+                      </div>
+                      <div class="vinyl-full-artwork" id="artwork-B"></div>
+                      <div class="vinyl-grooves" aria-hidden="true"></div>
+                      <div class="spindle-adapter">
+                        <div class="spindle-pin"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="platter-rim-sheen" aria-hidden="true"></div>
+                  <div class="vinyl-light-sheen" aria-hidden="true"></div>
+                </div>
+
+                <div class="stylus-target-tower" aria-hidden="true">
+                  <span class="target-beam"></span>
+                </div>
+
+                <!-- Audio-Technica AT-LP140X CNC Gimbal & AT-HS6 S-Shaped Tonearm -->
+                <div class="sl-tonearm-zone" id="tonearm-B" title="S자형 톤암 클릭 시 바늘 올리기 / 재생 전환">
+                  <svg class="s-tonearm-svg" viewBox="0 0 140 440" aria-hidden="true">
+                    <defs>
+                      <filter id="armFloatShadowB" x="-40%" y="-15%" width="180%" height="135%">
+                        <feDropShadow dx="-4" dy="7" stdDeviation="3.4" flood-color="#000000" flood-opacity="0.62" />
+                      </filter>
+                      <radialGradient id="vtaRingB" cx="34%" cy="30%" r="72%">
+                        <stop offset="0%" stop-color="#2c323e" />
+                        <stop offset="58%" stop-color="#171b22" />
+                        <stop offset="100%" stop-color="#0e1116" />
+                      </radialGradient>
+                      <radialGradient id="gimbalBowlB" cx="40%" cy="34%" r="68%">
+                        <stop offset="0%" stop-color="#212630" />
+                        <stop offset="68%" stop-color="#0e1116" />
+                        <stop offset="100%" stop-color="#080a0e" />
+                      </radialGradient>
+                      <linearGradient id="dialCapB" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#353c49" />
+                        <stop offset="52%" stop-color="#191d25" />
+                        <stop offset="100%" stop-color="#0e1116" />
+                      </linearGradient>
+                      <linearGradient id="cwGradB" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#11141a" />
+                        <stop offset="28%" stop-color="#3a4250" />
+                        <stop offset="46%" stop-color="#242933" />
+                        <stop offset="82%" stop-color="#13161c" />
+                        <stop offset="100%" stop-color="#282e38" />
+                      </linearGradient>
+                      <linearGradient id="yokeGradB" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#363d4a" />
+                        <stop offset="50%" stop-color="#1c2029" />
+                        <stop offset="100%" stop-color="#101319" />
+                      </linearGradient>
+                      <linearGradient id="tubeBodyB" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#2f3540" />
+                        <stop offset="38%" stop-color="#6e7889" />
+                        <stop offset="72%" stop-color="#3a414e" />
+                        <stop offset="100%" stop-color="#1f242c" />
+                      </linearGradient>
+                      <linearGradient id="collarGradB" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#4e5664" />
+                        <stop offset="35%" stop-color="#cfd8e5" />
+                        <stop offset="68%" stop-color="#7c8696" />
+                        <stop offset="100%" stop-color="#363c46" />
+                      </linearGradient>
+                      <linearGradient id="hsBodyB" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#282d37" />
+                        <stop offset="48%" stop-color="#15181f" />
+                        <stop offset="100%" stop-color="#0d1015" />
+                      </linearGradient>
+                    </defs>
+
+                    <!-- Stationary Recessed Gimbal Mount, Hydraulic Cueing Bar, Anti-Skate & Armrest -->
+                    <g class="tonearm-hit">
+                      <circle cx="70" cy="88" r="47" fill="#080a0e" />
+                      <circle cx="70" cy="88" r="46" fill="none" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+                      <!-- Knurled VTA Height-Adjustment Ring -->
+                      <circle cx="70" cy="88" r="43" fill="url(#vtaRingB)" stroke="#07090c" stroke-width="1" />
+                      <circle cx="70" cy="88" r="41" fill="none" stroke="rgba(215, 230, 248, 0.16)" stroke-width="2.2" stroke-dasharray="1.4 2.6" />
+                      <line x1="39" y1="59" x2="43.5" y2="63.5" stroke="#5cc8ff" stroke-width="1.3" stroke-linecap="round" />
+
+                      <!-- Stepped Gimbal Well & Countersunk Bolts -->
+                      <circle cx="70" cy="88" r="33.5" fill="url(#gimbalBowlB)" stroke="rgba(255, 255, 255, 0.11)" stroke-width="0.9" />
+                      <circle cx="70" cy="88" r="24" fill="#0d1016" stroke="rgba(210, 226, 246, 0.14)" stroke-width="0.8" />
+                      <circle cx="51" cy="69" r="1.9" fill="#2c3340" stroke="#080a0e" stroke-width="0.8" />
+                      <circle cx="89" cy="107" r="1.9" fill="#2c3340" stroke="#080a0e" stroke-width="0.8" />
+
+                      <!-- Hydraulic Cueing Lift Arc & Tactile Lever -->
+                      <path d="M 52 132 Q 73 141 96 130" fill="none" stroke="#1b2029" stroke-width="5.2" stroke-linecap="round" />
+                      <path d="M 53 131.5 Q 73 140 95 129.5" fill="none" stroke="rgba(220, 234, 250, 0.22)" stroke-width="1" stroke-linecap="round" />
+                      <line x1="94" y1="130.5" x2="112" y2="138" stroke="#2f3644" stroke-width="3.2" stroke-linecap="round" />
+                      <circle cx="113" cy="138.4" r="3" fill="#464f5e" stroke="#0b0d12" stroke-width="0.9" />
+
+                      <!-- Calibrated Anti-Skate Rotary Dial -->
+                      <circle cx="109" cy="111" r="13" fill="#080a0e" stroke="rgba(255, 255, 255, 0.07)" stroke-width="0.8" />
+                      <circle cx="109" cy="111" r="10.2" fill="url(#dialCapB)" stroke="rgba(215, 228, 245, 0.2)" stroke-width="0.8" />
+                      <circle cx="109" cy="111" r="8.2" fill="none" stroke="rgba(215, 230, 248, 0.22)" stroke-width="1.2" stroke-dasharray="0.9 2.9" />
+                      <line x1="109" y1="102.5" x2="109" y2="106.5" stroke="#d9e8f8" stroke-width="1.2" stroke-linecap="round" />
+
+                      <!-- Sculpted Molded Armrest Pedestal & Clasp Latch -->
+                      <rect x="73" y="268" width="14" height="20" rx="4" fill="#141820" stroke="rgba(255, 255, 255, 0.1)" stroke-width="0.9" />
+                      <rect x="75.5" y="271" width="9" height="14" rx="2.2" fill="#090b0f" />
+                      <path d="M 87 278 L 95 278" stroke="#5b6475" stroke-width="2.2" stroke-linecap="round" />
+                    </g>
+
+                    <!-- Floating Rotating S-Tonearm Assembly around Exact Pivot (70, 88) -->
+                    <g transform="translate(70, 88)">
+                      <g class="s-tonearm-rotor tonearm-hit" filter="url(#armFloatShadowB)">
+                        <!-- Rear Counterweight Stub -->
+                        <line x1="0" y1="-10" x2="0" y2="-67" stroke="url(#tubeBodyB)" stroke-width="6.4" stroke-linecap="round" />
+                        <line x1="-1.2" y1="-12" x2="-1.2" y2="-65" stroke="rgba(236, 244, 255, 0.45)" stroke-width="1.2" stroke-linecap="round" />
+
+                        <!-- Knurled Counterweight Barrel + Decoupled Force Gauge Ring -->
+                        <rect x="-16.5" y="-58" width="33" height="23" rx="3" fill="url(#cwGradB)" stroke="rgba(255, 255, 255, 0.12)" stroke-width="0.8" />
+                        <line x1="-14" y1="-56.8" x2="14" y2="-56.8" stroke="rgba(235, 244, 255, 0.22)" stroke-width="0.8" />
+                        <path d="M -11 -54 V -38 M -6.5 -54 V -38 M -2 -54 V -38 M 2.5 -54 V -38 M 7 -54 V -38 M 11.5 -54 V -38" stroke="rgba(255, 255, 255, 0.1)" stroke-width="0.9" />
+                        <rect x="-15.5" y="-34.2" width="31" height="6.4" rx="1.4" fill="#0d1016" stroke="rgba(215, 230, 248, 0.18)" stroke-width="0.7" />
+                        <line x1="-13" y1="-31" x2="13" y2="-31" stroke="rgba(235, 244, 255, 0.62)" stroke-width="1.4" stroke-dasharray="1 3.4" />
+                        <circle cx="0" cy="-24" r="1.2" fill="#5cc8ff" />
+
+                        <!-- CNC Dual-Axis Gimbal Yoke & Micro Bearing Screws -->
+                        <rect x="-21" y="-4.5" width="4" height="9" rx="1.2" fill="#3a4250" stroke="#0b0d12" stroke-width="0.8" />
+                        <rect x="17" y="-4.5" width="4" height="9" rx="1.2" fill="#3a4250" stroke="#0b0d12" stroke-width="0.8" />
+                        <rect x="-17.5" y="-12" width="35" height="24" rx="5.5" fill="url(#yokeGradB)" stroke="rgba(220, 234, 250, 0.18)" stroke-width="0.9" />
+                        <circle cx="0" cy="0" r="8.2" fill="#101319" stroke="rgba(210, 226, 246, 0.16)" stroke-width="0.8" />
+                        <circle cx="0" cy="0" r="5.2" fill="url(#collarGradB)" stroke="#141820" stroke-width="0.8" />
+                        <line x1="-3.2" y1="0" x2="3.2" y2="0" stroke="#181c24" stroke-width="1.1" stroke-linecap="round" />
+
+                        <!-- 4-Pass 3D Cylindrical Satin-Titanium S-Tube -->
+                        <path d="M 0 12 C 14 72, 18 138, 10 198 C 3 244, 5 268, -7 298" fill="none" stroke="url(#tubeBodyB)" stroke-width="7.2" stroke-linecap="round" />
+                        <path d="M 0 12 C 14 72, 18 138, 10 198 C 3 244, 5 268, -7 298" fill="none" stroke="rgba(182, 198, 220, 0.42)" stroke-width="2.5" stroke-linecap="round" transform="translate(-1.1, -0.4)" />
+                        <path d="M 0 12 C 14 72, 18 138, 10 198 C 3 244, 5 268, -7 298" fill="none" stroke="rgba(242, 248, 255, 0.72)" stroke-width="0.95" stroke-linecap="round" transform="translate(-1.6, -0.6)" />
+                        <path d="M 0 12 C 14 72, 18 138, 10 198 C 3 244, 5 268, -7 298" fill="none" stroke="rgba(0, 0, 0, 0.55)" stroke-width="1.3" stroke-linecap="round" transform="translate(1.5, 0.6)" />
+
+                        <!-- Knurled SME Bayonet Collar + Audio-Technica AT-HS6 Headshell & AT-VM95 Cartridge -->
+                        <g transform="translate(-7, 298) rotate(22)">
+                          <!-- Knurled SME Locking Collar -->
+                          <rect x="-5.6" y="-4.5" width="11.2" height="9" rx="1.6" fill="url(#collarGradB)" stroke="#171b22" stroke-width="0.8" />
+                          <path d="M -3.2 -3.5 V 3.5 M -1.1 -3.5 V 3.5 M 1.1 -3.5 V 3.5 M 3.2 -3.5 V 3.5" stroke="rgba(12, 16, 22, 0.48)" stroke-width="0.75" />
+                          <rect x="-4.8" y="4.3" width="9.6" height="1.8" fill="#12151c" />
+
+                          <!-- Slim Brushed-Titanium Ergonomic Finger Lift -->
+                          <path d="M 9.2 22.5 C 15.5 22.5, 19.5 18.5, 21.2 12.2" fill="none" stroke="#454e5d" stroke-width="2.6" stroke-linecap="round" />
+                          <path d="M 9.2 22.1 C 15.3 22.1, 19.2 18.2, 20.9 12.0" fill="none" stroke="rgba(236, 245, 255, 0.65)" stroke-width="0.85" stroke-linecap="round" />
+
+                          <!-- AT-HS6 Sculpted Die-Cast Matte-Black Headshell -->
+                          <path d="M -5 5.8 L 5 5.8 L 9.5 11.8 L 9.5 36.5 L 7.2 40.5 L -7.2 40.5 L -9.5 36.5 L -9.5 11.8 Z" fill="url(#hsBodyB)" stroke="rgba(218, 232, 248, 0.22)" stroke-width="0.9" stroke-linejoin="round" />
+                          <path d="M -7.6 12.6 L 7.6 12.6" stroke="rgba(255, 255, 255, 0.14)" stroke-width="0.8" />
+
+                          <!-- Twin Parallel Cartridge Mounting Slots & Stainless Hex Bolts -->
+                          <rect x="-5.4" y="14" width="2.4" height="16" rx="1.2" fill="#07090d" stroke="rgba(255, 255, 255, 0.12)" stroke-width="0.55" />
+                          <rect x="3.0" y="14" width="2.4" height="16" rx="1.2" fill="#07090d" stroke="rgba(255, 255, 255, 0.12)" stroke-width="0.55" />
+                          <circle cx="-4.2" cy="21.5" r="1.55" fill="#b7c3d4" stroke="#0c0f14" stroke-width="0.5" />
+                          <circle cx="4.2" cy="21.5" r="1.55" fill="#b7c3d4" stroke="#0c0f14" stroke-width="0.5" />
+                          <circle cx="-4.2" cy="21.5" r="0.55" fill="#181d26" />
+                          <circle cx="4.2" cy="21.5" r="0.55" fill="#181d26" />
+
+                          <!-- Minimal Engraved Audio-Technica Triangle Mark -->
+                          <path d="M 0 32.8 L -2.6 37.4 L 2.6 37.4 Z" fill="none" stroke="rgba(215, 230, 246, 0.42)" stroke-width="0.85" stroke-linejoin="round" />
+
+                          <!-- AT-VM95 / AT-XP Cartridge Nose & Precision V-Groove Cue Sightline -->
+                          <path d="M -6.2 40.5 L 6.2 40.5 L 4.5 46.2 L -4.5 46.2 Z" fill="#1a202a" stroke="rgba(215, 230, 246, 0.24)" stroke-width="0.75" stroke-linejoin="round" />
+                          <line class="stylus-sightline deck-b-sight" x1="0" y1="41.4" x2="0" y2="45.8" stroke="#d9e4f0" stroke-width="1.35" stroke-linecap="round" />
+                        </g>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="sl-bottom-deck-strip">
+                <div class="sl-lower-left-cluster">
+                  <div class="strobe-power-tower" id="strobe-B" title="Strobe Illuminator · Power ON">
+                    <span class="power-rotary-cap"></span>
+                    <span class="strobe-prism-led"></span>
+                  </div>
+                  <button type="button" class="sl-start-stop-btn" id="play-btn-B" title="재생 / 정지 (단축키 P)">
+                    <span class="start-led"></span>
+                    <span>START·STOP</span>
+                  </button>
+                  <div class="sl-rpm-pair" role="group" aria-label="Deck B 회전수">
+                    <button type="button" class="sl-rpm-btn rpm-btn active" data-deck="B" data-rpm="33">33</button>
+                    <button type="button" class="sl-rpm-btn rpm-btn" data-deck="B" data-rpm="45">45</button>
+                  </div>
+                </div>
+
+                <div class="sl-hw-perf-row">
+                  <button type="button" class="sl-perf-pad cue-pad" id="cue-btn-B" title="CUE 지정 및 복귀 (O)">CUE</button>
+                  <div class="sl-pad-cluster" role="group" aria-label="Deck B 핫큐 패드">
+                    <button type="button" class="sl-perf-pad hotcue-btn" data-deck="B" data-slot="0" title="핫큐 1 (지정 후 클릭 이동 · ×/우클릭/길게 누르기 삭제)">1</button>
+                    <button type="button" class="sl-perf-pad hotcue-btn" data-deck="B" data-slot="1" title="핫큐 2 (지정 후 클릭 이동 · ×/우클릭/길게 누르기 삭제)">2</button>
+                    <button type="button" class="sl-perf-pad hotcue-btn" data-deck="B" data-slot="2" title="핫큐 3 (지정 후 클릭 이동 · ×/우클릭/길게 누르기 삭제)">3</button>
+                    <button type="button" class="sl-perf-pad hotcue-del-btn" id="hotcue-del-B" disabled aria-label="Deck B 핫큐 삭제 모드" title="핫큐 삭제 모드 (클릭 후 지울 번호 선택)">
+                      <svg class="ui-icon tiny" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="sl-pad-cluster" role="group" aria-label="Deck B 구간 반복 루프">
+                    <button type="button" class="sl-perf-pad loop-btn" data-deck="B" data-beats="4" title="4박자 자동 루프">4B</button>
+                    <button type="button" class="sl-perf-pad loop-btn" data-deck="B" data-beats="8" title="8박자 자동 루프">8B</button>
+                  </div>
+                  <button type="button" class="sl-perf-pad sync-pad" id="sync-btn-B" title="반대쪽 턴테이블 BPM에 자동 동기화 (단축키 L)">SYNC</button>
+                  <button type="button" class="sl-perf-pad key-pad" id="keylock-btn-B" title="속도를 바꿔도 원곡 가수 음정 유지 (Master Tempo)">KEY</button>
+                </div>
+              </div>
+
+              <div class="sl-pitch-recess">
+                <div class="sl-pitch-top">
+                  <span class="sl-pitch-label">속도</span>
+                  <button type="button" class="sl-quartz-btn active" id="pitch-reset-B" title="클릭 시 1.0x 원속도로 초기화">
+                    <span class="quartz-led"></span>1.0x
+                  </button>
+                </div>
+                <div class="sl-pitch-slot-wrap">
+                  <div class="sl-pitch-scale" id="pitch-scale-B" aria-hidden="true">
+                    <span>0.5</span>
+                    <span>·</span>
+                    <span class="zero">1.0</span>
+                    <span>·</span>
+                    <span>1.5</span>
+                  </div>
+                  <input
+                    type="range"
+                    class="sl-pitch-input"
+                    id="pitch-B"
+                    min="0.5"
+                    max="1.5"
+                    step="0.005"
+                    value="1"
+                    title="위(느리게) ~ 아래(빠르게) 드래그 · 더블클릭 시 1.0x 초기화"
+                    aria-label="Deck B 음악 속도 슬라이더"
+                  />
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== SLIDE-UP WOODEN LP RECORD CRATE DRAWER ==================== -->
+  <div class="crate-drawer-backdrop" id="crate-backdrop" hidden></div>
+  <section class="vinyl-crate-drawer" id="crate-section" aria-label="LP 레코드 보관함 서랍">
+    <div class="crate-toolbar">
+      <div class="crate-heading">
+        <svg class="ui-icon crate-svg" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6" />
+          <circle cx="8" cy="8" r="2" />
+        </svg>
+        <h2>VINYL RECORD CRATE</h2>
+        <span class="crate-count" id="crate-count">0장 보관 중</span>
+      </div>
+
+      <form class="crate-add-yt-form" id="crate-yt-form" autocomplete="off">
+        <input
+          type="text"
+          id="crate-yt-input"
+          placeholder="가수·제목 검색 (링크 자동 탐색) 또는 유튜브·재생목록 링크..."
+          aria-label="보관함 가수·제목 검색 또는 유튜브 링크 입력"
+        />
+        <button type="submit" class="crate-btn" id="crate-yt-submit">검색 · 담기</button>
+      </form>
+
+      <label class="crate-btn primary">
+        <input type="file" id="crate-mp3-input" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" multiple hidden />
+        맥북 MP3 여러 개 담기
+      </label>
+
+      <button type="button" class="sc-close" id="close-crate" aria-label="보관함 서랍 닫기">
+        <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Interactive YouTube Artist/Title Search Picker inside LP Crate -->
+    <div class="crate-yt-search-panel" id="crate-yt-search-panel" hidden role="region" aria-label="유튜브 가수 및 제목 검색 결과">
+      <div class="crate-yt-search-head">
+        <span class="crate-yt-search-status" id="crate-yt-search-status">검색 결과</span>
+        <button type="button" class="mini-pad" id="crate-yt-search-close">검색 닫기</button>
+      </div>
+      <div class="crate-yt-search-list" id="crate-yt-search-list"></div>
+    </div>
+
+    <div class="crate-filter-row">
+      <input
+        type="search"
+        class="crate-search-input"
+        id="crate-search-input"
+        placeholder="보관함 트랙·아티스트·BPM 검색..."
+        aria-label="보관함 트랙 검색"
+      />
+      <div class="crate-sort-group" id="crate-sort-group" role="group" aria-label="보관함 정렬 기준">
+        <button type="button" class="mini-pad crate-sort-btn active" data-sort="order">큐 순서</button>
+        <button type="button" class="mini-pad crate-sort-btn" data-sort="match">어울리는 곡 추천</button>
+        <button type="button" class="mini-pad crate-sort-btn" data-sort="bpm">BPM 순</button>
+      </div>
+      <span class="crate-drag-hint">카드를 드래그해 AUTO DJ 순서 변경</span>
+    </div>
+
+    <div class="crate-shelf" id="crate-list"></div>
+  </section>
+
+  <!-- Mobile Quick Switch Bar (hidden on desktop) -->
+  <nav class="mobile-view-tabs" id="mobile-view-tabs" aria-label="모바일 데크 전환">
+    <button type="button" class="mobile-tab-btn active" data-mobile-view="A">DECK A</button>
+    <button type="button" class="mobile-tab-btn" data-mobile-view="M">MIXER</button>
+    <button type="button" class="mobile-tab-btn" data-mobile-view="B">DECK B</button>
+  </nav>
+
+  <div class="toast-banner" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://www.youtube.com/iframe_api" async></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

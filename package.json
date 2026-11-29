@@ -1,0 +1,14 @@
+{
+  "name": "lp-bar-dj-console",
+  "version": "1.0.0",
+  "description": "Local MacBook LP Bar Dual Turntable DJ Console (YouTube + MP3)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "music-metadata": "^13.0.1",
+    "signalsmith-stretch": "^1.3.2",
+    "web-audio-beat-detector": "^8.2.39"
+  }
+}
